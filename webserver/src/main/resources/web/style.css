@@ -407,6 +407,15 @@ dialog code { background: var(--bg-elevated); padding: 1px 5px; border-radius: 5
 
 main.faded { display: none; }
 
+.legal-links {
+  margin: 0;
+  padding: 8px 16px 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.legal-links a { color: inherit; }
+
 /* ---------------------------------------------------------- login page */
 
 .login-screen {
