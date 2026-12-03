@@ -12,7 +12,7 @@ public class MySQLConnector extends CommonDbConnector  implements IDatabase {
 
     @Override
     protected String buildConnectionString(Boolean toDatabase) {
-        return "jdbc:mysql://" + this.host + ":" + this.port + (toDatabase ? "/" + this.database : "");
+        return "jdbc:mariadb://" + this.host + ":" + this.port + (toDatabase ? "/" + this.database : "");
     }
 
     @Override

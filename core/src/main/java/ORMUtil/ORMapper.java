@@ -44,8 +44,9 @@ public class ORMapper extends CommonDbConnector {
             String dbFile = (this.database == null || this.database.isEmpty()) ? "wetter" : this.database;
             this.urlPrefix = "jdbc:h2:file:./data/" + dbFile + ";MODE=MySQL;AUTO_SERVER=TRUE";
         } else {
-            this.driverClass = "com.mysql.cj.jdbc.Driver";
-            this.urlPrefix = "jdbc:mysql://" + this.host + ":" + this.port
+            // MariaDB driver: mysql-connector-j fails on MariaDB 11+ (queries KEYWORDS.RESERVED)
+            this.driverClass = "org.mariadb.jdbc.Driver";
+            this.urlPrefix = "jdbc:mariadb://" + this.host + ":" + this.port
                     + (!this.database.isEmpty() ? "/" + this.database : "")
                     + normalizeParams(_params);
         }
