@@ -93,7 +93,8 @@ config() {
 backup_db() {
     driver=$(config 'DB\.DRIVER')
     [ "$driver" = mysql ] || { log "database backup skipped (DB.DRIVER=${driver:-h2})" >&2; return 0; }
-    command -v mysqldump >/dev/null || { echo "uart-db-update: mysqldump not found (apt install default-mysql-client)" >&2; return 1; }
+    # MariaDB 11+ may ship only mariadb-dump
+    dump_cmd=$(command -v mariadb-dump || command -v mysqldump)         || { echo "uart-db-update: mariadb-dump/mysqldump not found (apt install mariadb-client)" >&2; return 1; }
     name=$(config 'DB\.NAME'); name=${name:-wetter}
     # option file syntax: "value" with \ and " escaped (printf: dash's echo would eat backslashes)
     opt() { printf '%s="%s"\n' "$1" "$(printf '%s' "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
@@ -110,7 +111,7 @@ backup_db() {
     } > "$cnf"
     file="$BACKUP_DIR/$name-$(date +%Y%m%d-%H%M%S)-$installed.sql"
     ok=0
-    if mysqldump --defaults-extra-file="$cnf" --single-transaction --quick --no-tablespaces \
+    if "$dump_cmd" --defaults-extra-file="$cnf" --single-transaction --quick --no-tablespaces \
             --databases "$name" > "$file" 2> "$file.err" \
         && tail -n 1 "$file" | grep -q "Dump completed" \
         && gzip -f "$file"; then
