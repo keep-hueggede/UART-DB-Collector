@@ -74,9 +74,16 @@ public class ORMapper extends CommonDbConnector {
         ServiceRegistry reg = new StandardServiceRegistryBuilder()
                 .applySettings(this.conf.getProperties())
                 .build();
-        this.sessionFactory = this.conf.buildSessionFactory(reg);
-        this.session = sessionFactory.openSession();
-        this.session.doWork(ORMapper::migrateSensorTypeColumn);
+        try {
+            this.sessionFactory = this.conf.buildSessionFactory(reg);
+            this.session = sessionFactory.openSession();
+            this.session.doWork(ORMapper::migrateSensorTypeColumn);
+        } catch (RuntimeException e) {
+            // a failed attempt must not leave its connection pool open
+            disconnect();
+            StandardServiceRegistryBuilder.destroy(reg);
+            throw e;
+        }
     }
 
     /**
