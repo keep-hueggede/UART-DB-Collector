@@ -23,6 +23,42 @@ public class MeasurementRepository {
         return Math.round(v * 1000.0) / 1000.0;
     }
 
+    /**
+     * At most 'limit' points over the whole range: equal time buckets, each
+     * with its mean time and the mean value (rain: sum, gusts and flags: max,
+     * direction: circular mean). Fewer points than the limit pass unchanged.
+     */
+    static List<double[]> downsample(long[] t, double[] v, int limit, Sensor.SensorType type) {
+        List<double[]> out = new ArrayList<>();
+        int n = t.length;
+        if (n <= limit) {
+            for (int i = 0; i < n; i++) out.add(new double[]{t[i], v[i]});
+            return out;
+        }
+        double width = (double) (t[n - 1] - t[0] + 1) / limit;
+        int i = 0;
+        while (i < n) {
+            int bucket = (int) ((t[i] - t[0]) / width);
+            double st = 0, sv = 0, sx = 0, sy = 0, max = Double.NEGATIVE_INFINITY;
+            int c = 0;
+            for (; i < n && (int) ((t[i] - t[0]) / width) == bucket; i++, c++) {
+                st += t[i];
+                sv += v[i];
+                max = Math.max(max, v[i]);
+                sx += Math.sin(Math.toRadians(v[i]));
+                sy += Math.cos(Math.toRadians(v[i]));
+            }
+            double value = switch (type == null ? Sensor.SensorType.CUSTOM : type) {
+                case RAIN -> sv;
+                case WIND_GUST, BATTERY_LOW -> max;
+                case WIND_DIRECTION -> (Math.toDegrees(Math.atan2(sx, sy)) + 360.0) % 360.0;
+                default -> sv / c;
+            };
+            out.add(new double[]{Math.round(st / c), value});
+        }
+        return out;
+    }
+
     /** Battery flag of one sensor: latest value low, and whether any low value came in since a given time. */
     public record BatteryState(int sensorId, int deviceId, String deviceName, boolean low, boolean lowSince) {}
 
@@ -78,7 +114,8 @@ public class MeasurementRepository {
      * Time series + aggregate stats for one sensor of the user's device.
      * Returns null when the sensor is not linked to the user (caller maps
      * that to 404 so unowned ids cannot be enumerated).
-     * from/to are epoch millis (nullable), limit caps the returned points.
+     * from/to are epoch millis (nullable), limit caps the returned points
+     * (longer ranges are averaged down, see {@link #downsample}).
      */
     public Map<String, Object> series(Viewer viewer, int sensorId, Long from, Long to, int limit) {
         return mapper.readInSession(session -> {
@@ -113,21 +150,28 @@ public class MeasurementRepository {
             // Meaningful for per-interval values such as rain
             statsMap.put("sum", stats[4] == null ? 0.0 : round3(((Number) stats[4]).doubleValue() * f + o * count));
 
+            // the whole range, so the newest values are never cut off; thinned out below
             var pointQuery = session.createQuery(
-                            "FROM Measurement m WHERE m.sensor.id = :sid" + range
+                            "SELECT m.timestamp, m.value FROM Measurement m WHERE m.sensor.id = :sid" + range
                                     + " ORDER BY m.timestamp ASC, m.id ASC",
-                            Measurement.class)
+                            Object[].class)
                     .setParameter("sid", sensorId);
             if (from != null) pointQuery.setParameter("from", new Date(from));
             if (to != null) pointQuery.setParameter("to", new Date(to));
-            List<Measurement> measurements = pointQuery.setMaxResults(limit).getResultList();
+            List<Object[]> rows = pointQuery.getResultList();
+            long[] t = new long[rows.size()];
+            double[] v = new double[rows.size()];
+            for (int i = 0; i < t.length; i++) {
+                t[i] = ((Date) rows.get(i)[0]).getTime();
+                v[i] = ((Number) rows.get(i)[1]).doubleValue();
+            }
 
             List<Map<String, Object>> points = new ArrayList<>();
-            for (Measurement m : measurements) {
-                Map<String, Object> p = new LinkedHashMap<>();
-                p.put("t", Ownership.toMillis(m.getTimestamp()));
-                p.put("v", Ownership.corrected(sensor, m.getValue()));
-                points.add(p);
+            for (double[] p : downsample(t, v, limit, sensor.getSensorType())) {
+                Map<String, Object> pt = new LinkedHashMap<>();
+                pt.put("t", (long) p[0]);
+                pt.put("v", Ownership.corrected(sensor, p[1]));
+                points.add(pt);
             }
 
             Map<String, Object> out = new LinkedHashMap<>();

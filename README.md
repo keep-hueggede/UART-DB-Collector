@@ -352,7 +352,7 @@ Login-Flow selbst.
 | `GET /api/sensors` | Benutzer | Sensoren der sichtbaren Devices |
 | `GET /api/sensors/{id}` | Benutzer | Ein Sensor (nicht sichtbar/unbekannt -> 404) |
 | `GET /api/measurements/latest` | Benutzer | Letzter Messwert je sichtbarem Sensor |
-| `GET /api/measurements?sensorId={id}&from={ms}&to={ms}&limit={n}` | Benutzer | Zeitreihe + Min/Max/Ø |
+| `GET /api/measurements?sensorId={id}&from={ms}&to={ms}&limit={n}` | Benutzer | Zeitreihe + Min/Max/Ø; höchstens `limit` Punkte über den ganzen Zeitraum (längere Reihen werden zeitlich gemittelt, Regen summiert) |
 | `GET /api/measurements?sensorId={id}&window={ms}` | Benutzer | Zeitreihe der letzten `window` Millisekunden |
 | `PUT /api/devices/{id}` | Admin | Umbenennen: `{"name":"…"}` (1-40 Zeichen; 409 bei belegtem Namen) |
 | `GET /api/devices/{id}/forecast` | Benutzer | Lokale Vorhersage: DWD-Vorhersage der drei nächsten Stationen, korrigiert auf das Gerät (409 ohne Standort, 502 wenn Bright Sky nicht erreichbar) |
