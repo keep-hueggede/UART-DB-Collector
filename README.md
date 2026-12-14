@@ -355,6 +355,8 @@ Login-Flow selbst.
 | `GET /api/measurements?sensorId={id}&from={ms}&to={ms}&limit={n}` | Benutzer | Zeitreihe + Min/Max/Ø |
 | `GET /api/measurements?sensorId={id}&window={ms}` | Benutzer | Zeitreihe der letzten `window` Millisekunden |
 | `PUT /api/devices/{id}` | Admin | Umbenennen: `{"name":"…"}` (1-40 Zeichen; 409 bei belegtem Namen) |
+| `GET /api/devices/{id}/forecast` | Benutzer | Lokale Vorhersage: DWD-Vorhersage der drei nächsten Stationen, korrigiert auf das Gerät (409 ohne Standort, 502 wenn Bright Sky nicht erreichbar) |
+| `PUT /api/devices/{id}/location` | Admin | Standort: `{"lat":…,"lon":…,"elevation":…}` (Höhe optional); sucht Gelände und DWD-Stationen. `{"lat":null,"lon":null}` entfernt ihn |
 | `PUT /api/sensors/{id}/calibration` | Admin | Korrekturwerte `{"factor","offset"}` |
 | `GET /api/admin/users` | Admin | Alle Konten mit Rolle, letztem Login und zugewiesenen Device-IDs |
 | `PUT /api/admin/users/{id}/role` | Admin | `{"role":"ADMIN"\|"USER"}`; 409 fuer den letzten Admin |
@@ -364,6 +366,21 @@ Login-Flow selbst.
 | `GET /api/admin/settings` | Admin | Google-Client (ohne Schluessel), Sitzungsdauer, SMTP (ohne Passwort) |
 | `PUT /api/admin/settings` | Admin | `googleClientId`, `googleClientSecret` (leer = unveraendert), `googleRedirectUri`, `sessionTtlDays` (1-365), `mailHost`, `mailPort` (0 = Standard), `mailSecurity` (`SSL`\|`STARTTLS`\|`NONE`), `mailUser`, `mailPassword` (leer = unveraendert), `mailFrom` |
 | `POST /api/admin/settings/test-mail` | Admin | Testmail an das eigene Konto; 409 nicht eingerichtet, 502 mit SMTP-Fehler |
+
+## Lokale Vorhersage
+
+Jedes Gerät mit Standort bekommt eine eigene Vorhersage (Szenario A, nichts wird gespeichert außer Standort, Gelände und Stations-IDs):
+
+1. **Standort** setzt ein Admin im Bearbeiten-Dialog des Geräts. Der Server holt dann
+   - das **Geländeprofil** von Open-Meteo (Copernicus-DEM): Höhe, Neigung, Ausrichtung und Lage gegenüber der Umgebung im Umkreis von 1 km (Senke, eben, Hang, Kuppe),
+   - die **drei nächsten DWD-Stationen** von Bright Sky, die Temperatur messen und eine MOSMIX-Vorhersage haben (reine Niederschlagsstationen werden übersprungen).
+2. **Vergleich**: Die Stundenwerte des Geräts der letzten 30 Tage werden mit den Messungen jeder Station verglichen. Vorher werden die Stationswerte auf die Höhe des Geräts umgerechnet (Temperatur 0,65 K/100 m, Luftdruck vom Meeresniveau auf Stationshöhe). Gelernt wird nur, was Gelände und Sensor ausmachen:
+   - Temperatur: Abweichung je Tagesstunde (Kaltluftsenke, Sonne, Schatten),
+   - Wind und Böen: Faktor je Windrichtung (Abschattung),
+   - Luftfeuchte und Luftdruck: Abweichung, Regen: Faktor.
+3. **Vorhersage**: Die Korrektur wird auf die Vorhersage jeder Station angewendet. Die Stationen werden nach ihrem Fehler gewichtet (gemessen auf dem neuesten Viertel der Daten). Ohne genug eigene Messwerte (unter 24 Stunden) wird nur auf die Höhe umgerechnet.
+
+Stationsdaten und Gerätehistorie werden täglich, die Vorhersage stündlich neu geholt und im Speicher gehalten. Datenquelle: Deutscher Wetterdienst, über [Bright Sky](https://brightsky.dev). Die Koordinaten stehen nur in der Datenbank und werden an Bright Sky und Open-Meteo übertragen.
 
 ## Native App (spaeter)
 
