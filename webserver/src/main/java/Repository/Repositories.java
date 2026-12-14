@@ -9,11 +9,11 @@ import ORMUtil.ORMapper;
  */
 public record Repositories(UserRepository users, DeviceRepository devices, SensorRepository sensors,
                            MeasurementRepository measurements, SettingsRepository settings,
-                           NetworkRepository network) {
+                           NetworkRepository network, ForecastRepository forecast) {
 
     public static Repositories of(ORMapper mapper) {
         return new Repositories(new UserRepository(mapper), new DeviceRepository(mapper),
                 new SensorRepository(mapper), new MeasurementRepository(mapper), new SettingsRepository(mapper),
-                new NetworkRepository(mapper));
+                new NetworkRepository(mapper), new ForecastRepository(mapper));
     }
 }

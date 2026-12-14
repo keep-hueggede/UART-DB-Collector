@@ -54,6 +54,7 @@ public class WebServer {
         this.host = host;
         this.port = port;
 
+        ForecastService forecasts = new ForecastService(repos.forecast());
         this.api = new Router()
                 .publicGet("/api/health", new HealthHandler(repos))
                 .publicGet("/api/setup", new SetupStatusHandler(setup, settings, google))
@@ -65,8 +66,10 @@ public class WebServer {
                 .get("/api/sensors/{id}", new GetSensorHandler(repos))
                 .get("/api/measurements/latest", new LatestMeasurementsHandler(repos))
                 .get("/api/measurements", new MeasurementSeriesHandler(repos))
+                .get("/api/devices/{id}/forecast", new ForecastHandler(forecasts))
                 // admins: everything that changes data or affects other users
                 .admin("PUT", "/api/devices/{id}", new RenameDeviceHandler(repos))
+                .admin("PUT", "/api/devices/{id}/location", new DeviceLocationHandler(forecasts))
                 .admin("PUT", "/api/sensors/{id}/calibration", new SetCalibrationHandler(repos))
                 .admin("GET", "/api/admin/users", new AdminUsersHandler(repos))
                 .admin("PUT", "/api/admin/users/{id}/role", new SetRoleHandler(repos))

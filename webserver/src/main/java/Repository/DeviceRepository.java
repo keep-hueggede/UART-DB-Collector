@@ -63,6 +63,13 @@ public class DeviceRepository {
                 m.put("lastSeen", Ownership.toMillis(d.getLastSeen()));
                 m.put("sensorCount", ((Number) row[1]).intValue());
                 m.put("lastMeasurement", Ownership.toMillis((Date) row[2]));
+                m.put("hasLocation", d.getLocationLat() != null && d.getLocationLon() != null);
+                if (viewer.admin()) {
+                    // exact position only for admins (the location dialog)
+                    m.put("lat", d.getLocationLat());
+                    m.put("lon", d.getLocationLon());
+                    m.put("elevation", d.getElevation());
+                }
                 list.add(m);
             }
             list.sort(Comparator.comparing(m -> String.valueOf(m.get("name"))));
