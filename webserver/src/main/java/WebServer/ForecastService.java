@@ -38,6 +38,8 @@ public class ForecastService {
     static final Duration TRAINING = Duration.ofDays(30);
     static final Duration DAILY = Duration.ofHours(24);
     static final Duration HOURLY = Duration.ofHours(1);
+    /** Measured hours sent along, so the chart can start a little in the past. */
+    static final Duration LOOKBACK = Duration.ofHours(24);
     public static final String ATTRIBUTION = "Deutscher Wetterdienst, via Bright Sky";
 
     public enum Status { OK, NOT_FOUND, NO_LOCATION, NO_STATIONS }
@@ -157,9 +159,26 @@ public class ForecastService {
         body.put("measuredHours", series.values().stream().mapToInt(Map::size).max().orElse(0));
         body.put("stations", lf.stations());
         body.put("hours", lf.hours());
+        body.put("measured", recent(deviceId, hour, now));
         body.put("attribution", ATTRIBUTION);
         results.put(deviceId, new Cached<>(body, now));
         return new Result(Status.OK, body);
+    }
+
+    /** Completed hours of the device's own measurements in the last day, oldest first. */
+    private List<Map<String, Object>> recent(int deviceId, Instant hour, long now) {
+        Map<Long, Map<Variable, Double>> byTime = new java.util.TreeMap<>();
+        repo.hourly(deviceId, Date.from(hour.minus(LOOKBACK))).forEach((v, m) -> m.forEach((t, val) -> {
+            if (t <= now) byTime.computeIfAbsent(t, k -> new java.util.EnumMap<>(Variable.class)).put(v, val);
+        }));
+        List<Map<String, Object>> out = new ArrayList<>();
+        byTime.forEach((t, vals) -> {
+            Map<String, Object> h = new LinkedHashMap<>();
+            h.put("time", t);
+            h.put("values", vals);
+            out.add(h);
+        });
+        return out;
     }
 
     private static <K, T> T cached(Map<K, Cached<T>> cache, K key, Duration ttl, long now, Supplier<T> load) {

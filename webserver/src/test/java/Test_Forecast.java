@@ -153,6 +153,14 @@ public class Test_Forecast {
         assertEquals(10.0, first.dwd().get(Variable.TEMPERATURE), 1e-9);
         assertEquals(4.0, first.local().get(Variable.WIND), 1e-9);          // device has no wind sensor
 
+        // the last day's completed hours of the device itself, calibrated like the training data
+        List<?> measured = (List<?>) r.body().get("measured");
+        assertEquals(24, measured.size());
+        @SuppressWarnings("unchecked")
+        var last = (Map<String, Object>) measured.get(measured.size() - 1);
+        assertTrue((Long) last.get("time") <= System.currentTimeMillis());
+        assertEquals(12.0, ((Map<?, ?>) last.get("values")).get(Variable.TEMPERATURE));
+
         int fetches = bs.fetches;
         svc.forecast(owner, deviceId);
         assertEquals(fetches, bs.fetches, "second call is served from the cache");
