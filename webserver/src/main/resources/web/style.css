@@ -763,3 +763,30 @@ dialog { max-height: 90dvh; overflow-y: auto; }
 }
 .net-version.warn { background: rgba(210, 153, 34, .15); color: var(--warn); }
 .net-version.unknown { background: var(--bg-elevated); color: var(--text-muted); }
+
+/* ------------------------------------------------------------ forecast */
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+dialog.wide { width: min(96vw, 560px); }
+.device-forecast { flex: none; width: 36px; height: 36px; }
+.device-forecast svg { width: 18px; height: 18px; }
+body:not(.is-admin) .device-forecast { margin-right: -8px; }
+.fc-terrain { margin: 0 0 4px; font-size: 14px; }
+.fc-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fc-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.fc-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.fc-table .muted { color: var(--text-muted); font-size: 12px; }
+.fc-hours tr.fc-day td {
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: none;
+}

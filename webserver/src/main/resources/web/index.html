@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header class="topbar">
@@ -256,9 +256,34 @@
       <label for="rename-name">Name</label>
       <input id="rename-name" type="text" maxlength="40" required autocomplete="off">
       <p class="hint">Hardware-ID: <code id="rename-hwid">–</code></p>
+      <h3 class="dialog-subtitle">Standort (für die lokale Vorhersage)</h3>
+      <div class="field-row">
+        <div>
+          <label for="loc-lat">Breite</label>
+          <input id="loc-lat" type="text" inputmode="decimal" autocomplete="off" placeholder="z.B. 52.1234">
+        </div>
+        <div>
+          <label for="loc-lon">Länge</label>
+          <input id="loc-lon" type="text" inputmode="decimal" autocomplete="off" placeholder="z.B. 7.6543">
+        </div>
+      </div>
+      <label for="loc-elev">Höhe über NN in m (optional)</label>
+      <input id="loc-elev" type="text" inputmode="decimal" autocomplete="off" placeholder="aus dem Geländemodell">
+      <p class="hint">Koordinaten werden an Bright Sky (DWD-Daten) und Open-Meteo (Geländehöhe) gesendet.
+        Leere Felder entfernen den Standort. In die Breite kann auch „52.12, 7.65“ eingefügt werden.</p>
       <div class="dialog-actions">
         <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
         <button value="save">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="forecast-dialog" class="wide">
+    <form method="dialog">
+      <h2 id="forecast-title">Vorhersage</h2>
+      <div id="forecast-body"></div>
+      <div class="dialog-actions">
+        <button value="close">Schließen</button>
       </div>
     </form>
   </dialog>
@@ -281,6 +306,6 @@
   </dialog>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

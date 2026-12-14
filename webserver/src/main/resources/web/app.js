@@ -443,6 +443,8 @@ async function loadDashboard() {
 
 const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
+const CLOUD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.78A6 6 0 0 0 4.3 12.6 3.5 3.5 0 0 0 6.5 19Z"/></svg>';
+
 function renderDevices(devices, battery) {
   const root = $("devices");
   root.innerHTML = "";
@@ -458,10 +460,15 @@ function renderDevices(devices, battery) {
         ${batteryTag(bat)}
       </div>
       <div class="device-meta">${d.lastSeen ? fmtAge(d.lastSeen) : ""}</div>
-      <button class="icon-btn device-edit admin-only" aria-label="Umbenennen">${PENCIL_ICON}</button>`;
+      ${d.hasLocation ? `<button class="icon-btn device-forecast" aria-label="Lokale Vorhersage" title="Lokale Vorhersage">${CLOUD_ICON}</button>` : ""}
+      <button class="icon-btn device-edit admin-only" aria-label="Bearbeiten">${PENCIL_ICON}</button>`;
     card.querySelector(".device-edit").addEventListener("click", e => {
       e.stopPropagation();
       openRename(d);
+    });
+    card.querySelector(".device-forecast")?.addEventListener("click", e => {
+      e.stopPropagation();
+      openForecast(d);
     });
     root.appendChild(card);
   }
@@ -837,6 +844,9 @@ function openRename(device) {
   renameDevice = device;
   $("rename-name").value = device.name || "";
   $("rename-hwid").textContent = device.hardwareId || "–";
+  $("loc-lat").value = device.lat ?? "";
+  $("loc-lon").value = device.lon ?? "";
+  $("loc-elev").value = device.elevation ?? "";
   renameDlg.showModal();
   $("rename-name").select();
 }
@@ -845,18 +855,133 @@ $("rename-form").addEventListener("submit", () => {
   setTimeout(async () => {
     if (renameDlg.returnValue !== "save" || !renameDevice) return;
     const name = $("rename-name").value.trim();
+    const loc = readLocation();
+    if (loc === false) {
+      toast("Bitte gültige Koordinaten eingeben", true);
+      return;
+    }
+    const d = renameDevice;
     try {
-      await api(`/api/devices/${renameDevice.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ name }),
-      });
-      toast("Name gespeichert");
+      if (name !== d.name) {
+        await api(`/api/devices/${d.id}`, { method: "PUT", body: JSON.stringify({ name }) });
+      }
+      if (loc.lat !== (d.lat ?? null) || loc.lon !== (d.lon ?? null) || loc.elevation !== (d.elevation ?? null)) {
+        toast("Suche Gelände und DWD-Stationen…");
+        const r = await api(`/api/devices/${d.id}/location`, { method: "PUT", body: JSON.stringify(loc) });
+        toast(r.lat == null ? "Standort entfernt"
+          : `Standort gespeichert · ${r.stations.length} DWD-Station${r.stations.length === 1 ? "" : "en"}`);
+      } else {
+        toast("Gespeichert");
+      }
       await refresh();
     } catch (err) {
       if (!err.isAuth) toast(err.message, true);
     }
   }, 0);
 });
+
+function parseNum(text) {
+  const t = String(text).trim().replace(",", ".");
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+// {lat, lon, elevation} with nulls for empty fields, or false if invalid
+function readLocation() {
+  let latText = $("loc-lat").value, lonText = $("loc-lon").value;
+  // "52.12, 7.65" pasted into the first field (a lone "52,12" stays a German decimal)
+  const pair = lonText.trim() === "" &&
+    latText.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*(?:;|,\s|\s)\s*(-?\d+(?:[.,]\d+)?)\s*$/);
+  if (pair) { latText = pair[1]; lonText = pair[2]; }
+  const lat = parseNum(latText), lon = parseNum(lonText), elevation = parseNum($("loc-elev").value);
+  if ([lat, lon, elevation].some(Number.isNaN) || (lat === null) !== (lon === null)) return false;
+  if (lat !== null && (Math.abs(lat) > 90 || Math.abs(lon) > 180)) return false;
+  return { lat, lon, elevation: lat === null ? null : elevation };
+}
+
+/* ------------------------------------------------------------ forecast */
+
+const forecastDlg = $("forecast-dialog");
+const POSITION_DE = { VALLEY: "Senke / Tal", FLAT: "eben", SLOPE: "Hang", RIDGE: "Kuppe / Rücken" };
+
+async function openForecast(device) {
+  $("forecast-title").textContent = `Vorhersage · ${device.name || "–"}`;
+  const body = $("forecast-body");
+  body.innerHTML = '<p class="muted">Lade DWD-Daten…</p>';
+  forecastDlg.showModal();
+  try {
+    renderForecast(await api(`/api/devices/${device.id}/forecast`));
+  } catch (err) {
+    if (!err.isAuth) body.innerHTML = `<p class="muted">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function fmtSigned(v, digits) {
+  return (v > 0 ? "+" : "") + fmtValue(v, digits);
+}
+
+function terrainLine(dev) {
+  const parts = [];
+  if (dev.elevation != null) parts.push(`${fmtValue(dev.elevation, 0)} m ü. NN`);
+  if (dev.position) parts.push(POSITION_DE[dev.position] || dev.position);
+  if (dev.tpi != null) parts.push(`${fmtSigned(dev.tpi, 0)} m gegenüber Umgebung`);
+  if (dev.slope != null && dev.slope >= 1) {
+    parts.push(`Neigung ${fmtValue(dev.slope, 0)}°${dev.aspect != null ? " nach " + compass(dev.aspect) : ""}`);
+  }
+  return parts.join(" · ");
+}
+
+function stationScore(sc, unit, kind) {
+  if (!sc || sc.rmseCorrected == null) return "–";
+  const corr = sc.kind === "factor" ? `×${fmtValue(sc.correction, 2)}` : `${fmtSigned(sc.correction, 1)} ${unit}`;
+  return `${corr}<br><span class="muted">±${fmtValue(sc.rmseRaw, 1)} → ±${fmtValue(sc.rmseCorrected, 1)}</span>`;
+}
+
+function renderForecast(f) {
+  const body = $("forecast-body");
+  const dev = f.device || {};
+  const enough = f.measuredHours >= 24;
+  let html = `<p class="fc-terrain">${escapeHtml(terrainLine(dev))}</p>
+    <p class="hint">${enough
+      ? `Korrigiert mit ${f.measuredHours} Stunden eigener Messwerte (letzte ${f.trainingDays} Tage).`
+      : "Noch zu wenig eigene Messwerte: nur auf die Höhe des Geräts umgerechnet."}</p>
+    <h3 class="dialog-subtitle">DWD-Stationen</h3>
+    <table class="fc-table fc-stations"><thead><tr>
+      <th>Station</th><th>Temp.</th><th>Wind</th><th>Anteil</th></tr></thead><tbody>`;
+  for (const s of f.stations) {
+    const st = s.station, sc = s.scores || {};
+    const w = sc.TEMPERATURE ? Math.round(sc.TEMPERATURE.weight * 100) : 0;
+    html += `<tr><td><b>${escapeHtml(st.name)}</b><br><span class="muted">${fmtValue(st.distance / 1000, 1)} km · ${fmtValue(st.height, 0)} m</span></td>
+      <td>${stationScore(sc.TEMPERATURE, "K")}</td><td>${stationScore(sc.WIND, "m/s")}</td><td>${w} %</td></tr>`;
+  }
+  html += `</tbody></table>
+    <p class="hint">Korrektur und Fehler vorher → nachher (RMSE) gegenüber deinem Gerät.</p>
+    <h3 class="dialog-subtitle">Nächste 48 Stunden</h3>
+    <table class="fc-table fc-hours"><thead><tr>
+      <th>Zeit</th><th>°C</th><th>Wind m/s</th><th>Böen</th><th>Regen mm</th></tr></thead><tbody>`;
+  let lastDay = "";
+  for (const h of f.hours.slice(0, 48)) {
+    const d = new Date(h.time);
+    const day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "numeric" });
+    if (day !== lastDay) {
+      html += `<tr class="fc-day"><td colspan="5">${escapeHtml(day)}</td></tr>`;
+      lastDay = day;
+    }
+    const L = h.local || {}, D = h.dwd || {};
+    const dwdT = D.TEMPERATURE != null && Math.abs(D.TEMPERATURE - L.TEMPERATURE) >= 0.1
+      ? ` <span class="muted">(${fmtValue(D.TEMPERATURE, 1)})</span>` : "";
+    html += `<tr>
+      <td>${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</td>
+      <td><b>${fmtValue(L.TEMPERATURE, 1)}</b>${dwdT}</td>
+      <td>${fmtValue(L.WIND, 1)} ${compass(L.WIND_DIRECTION)}</td>
+      <td>${fmtValue(L.WIND_GUST, 1)}</td>
+      <td>${L.RAIN ? fmtValue(L.RAIN, 1) : ""}</td></tr>`;
+  }
+  html += `</tbody></table>
+    <p class="hint">In Klammern: DWD-Vorhersage ohne Korrektur. Quelle: ${escapeHtml(f.attribution || "Deutscher Wetterdienst")}.</p>`;
+  body.innerHTML = html;
+}
 
 /* ---------------------------------------------------------- calibration */
 
