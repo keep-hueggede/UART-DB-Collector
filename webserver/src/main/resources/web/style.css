@@ -102,16 +102,7 @@ body {
 
 /* -------------------------------------------------------------- layout */
 
-main { padding: 16px; max-width: 640px; margin: 0 auto; }
-
-.section-title {
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--text-muted);
-  margin: 22px 4px 10px;
-}
+main { padding: 16px; max-width: 960px; margin: 0 auto; }
 
 .empty {
   text-align: center;
@@ -123,16 +114,15 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 
 /* ------------------------------------------------------------- devices */
 
-.device-list { display: flex; flex-direction: column; gap: 10px; }
+.device-sections { display: flex; flex-direction: column; gap: 22px; }
+.device-section { display: flex; flex-direction: column; gap: 10px; }
 
-.device-card {
+.device-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: 4px 12px;
+  padding: 4px 4px 0;
 }
 .device-dot {
   width: 10px; height: 10px;
@@ -141,12 +131,31 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
   flex: none;
 }
 .device-dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
-.device-card h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.device-card p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
-.device-meta { margin-left: auto; text-align: right; font-size: 12px; color: var(--text-muted); }
-.device-card > div:not(.device-meta) { min-width: 0; }
-.device-card h3 { overflow-wrap: anywhere; }
-.device-card.battery-low { border-color: rgba(210, 153, 34, .55); }
+.device-info { min-width: 0; flex: 1; }
+.device-info h2 { margin: 0; font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
+.device-info p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.device-head.battery-low .device-info h2 { color: var(--warn); }
+
+/* two-day forecast line under the device name */
+.fc-summary {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.fc-summary svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.fc-sum-link { margin-left: auto; color: var(--accent); font-weight: 600; white-space: nowrap; }
 .battery-tag {
   display: inline-flex;
   align-items: center;
@@ -212,7 +221,10 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .sensor-value { font-size: 22px; font-weight: 650; letter-spacing: -.3px; }
 .sensor-value .unit { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-left: 3px; }
 .sensor-spark { width: 100%; height: 34px; display: block; }
-.sensor-time { font-size: 11px; color: var(--text-muted); }
+.sensor-time { font-size: 12px; color: var(--text-muted); }
+.sensor-card.stale .sensor-value, .sensor-card.stale .sensor-spark-slot { opacity: .45; }
+.sensor-card.stale .sensor-time { color: var(--warn); }
+.wind-arrow { width: 22px; height: 22px; vertical-align: -3px; margin-right: 4px; color: var(--accent); }
 
 /* --------------------------------------------------------------- detail */
 
@@ -322,7 +334,7 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
   font-size: 14px;
   font-weight: 600;
 }
-.stat-label { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); margin-bottom: 3px; }
+.stat-label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 3px; }
 
 /* ------------------------------------------------------------ settings */
 
@@ -382,16 +394,6 @@ dialog code { background: var(--bg-elevated); padding: 1px 5px; border-radius: 5
   text-align: center;
 }
 .toast.err { border-color: var(--danger); color: var(--danger); }
-
-/* ------------------------------------------------------------- section */
-
-.section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.section-head .section-title { margin-top: 22px; }
 
 .text-btn {
   border: none;
@@ -475,6 +477,9 @@ main.faded { display: none; }
   border: 1px solid var(--border);
   border-radius: 999px;
   max-width: 40vw;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
 }
 .user-pic {
   width: 26px;
@@ -522,7 +527,7 @@ main.faded { display: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dev-type { font-size: 11px; color: var(--text-muted); }
+.dev-type { font-size: 12px; color: var(--text-muted); }
 
 .small-btn {
   flex: none;
@@ -644,7 +649,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 .user-head .dev-info { flex-direction: column; align-items: flex-start; gap: 0; flex: 1; }
 .user-head .dev-name { font-weight: 600; }
 .role-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .4px;
   padding: 2px 6px;
@@ -807,14 +812,20 @@ dialog { max-height: 90dvh; overflow-y: auto; }
 .fc-guide { stroke: var(--text-muted); stroke-width: 1; opacity: 0; }
 .fc-guide.visible { opacity: .8; }
 .fc-tip { top: 28px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
-.fc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--text-muted); }
+.fc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-muted); }
+.fc-legend .lg-temp { background: #ff8a5c; }
+.fc-legend .lg-rain { background: #4ea1ff; }
+.fc-legend .lg-wind { background: #3fb9a6; }
+.fc-legend .lg-pres { background: #b392f0; }
 .fc-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 .fc-legend i.dash { background: repeating-linear-gradient(90deg, var(--text-muted) 0 4px, transparent 4px 7px); }
 .fc-details { font-size: 12px; color: var(--text-muted); }
 .fc-details summary { cursor: pointer; }
-.fc-details .hint { font-size: 11px; margin: 4px 0 0; }
-.fc-source { margin: 0; font-size: 11px; color: var(--text-muted); }
+.fc-details .hint { font-size: 12px; margin: 4px 0 0; }
+.fc-source { margin: 0; font-size: 12px; color: var(--text-muted); }
 .fc-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .fc-table th { text-align: left; font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--border); }
 .fc-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); color: var(--text); }
 .fc-table .muted { color: var(--text-muted); }
+.geo-btn { width: 100%; margin-top: 10px; }
+.geo-btn:disabled { opacity: .6; }

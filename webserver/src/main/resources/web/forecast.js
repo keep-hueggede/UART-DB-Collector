@@ -12,27 +12,58 @@ const fcRange = new Map();      // deviceId -> hours shown
 
 const FC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.78A6 6 0 0 0 4.3 12.6 3.5 3.5 0 0 0 6.5 19Z"/></svg>';
 
-/** Appends a full-width forecast card per located device to the sensor grid. */
+/** Forecast card at the end of each located device's section, plus the summary in its header. */
 async function renderForecastCards(devices) {
-  const grid = $("sensor-grid");
-  grid.querySelectorAll(".forecast-card").forEach(n => n.remove());
+  for (const sec of document.querySelectorAll(".device-section")) {
+    const d = devices.find(x => String(x.id) === sec.dataset.device);
+    if (!d?.hasLocation) sec.querySelector(".forecast-card")?.remove();
+  }
   await Promise.all(devices.filter(d => d.hasLocation).map(async d => {
-    const card = el("section", "forecast-card");
-    card.dataset.device = d.id;
-    card.innerHTML = `<div class="fc-head"><span class="sensor-icon">${FC_ICON}</span>
-      <div><h3>Lokale Vorhersage · ${escapeHtml(d.name || "–")}</h3><p class="fc-sub">lädt…</p></div></div>`;
-    grid.appendChild(card);
+    const sec = document.querySelector(`.device-section[data-device="${d.id}"]`);
+    if (!sec) return;
+    let card = sec.querySelector(".forecast-card");
+    if (!card) {
+      card = el("section", "forecast-card");
+      card.dataset.device = d.id;
+      card.innerHTML = `<div class="fc-head"><span class="sensor-icon">${FC_ICON}</span>
+        <div><h3>Lokale Vorhersage</h3><p class="fc-sub">lädt…</p></div></div>`;
+      sec.querySelector(".fc-slot").appendChild(card);
+    }
+    const summary = () => sec.querySelector(".fc-summary");
     try {
       let hit = fcCache.get(d.id);
       if (!hit || Date.now() - hit.at > FC_CACHE_MS) {
         hit = { at: Date.now(), data: await api(`/api/devices/${d.id}/forecast`) };
         fcCache.set(d.id, hit);
       }
-      drawForecastCard(card, d, hit.data);
+      // redraw only for new data, so a refresh keeps the chosen tab and hover
+      const key = hit.at + "|" + d.name;
+      if (card.dataset.key !== key) {
+        drawForecastCard(card, d, hit.data);
+        card.dataset.key = key;
+      }
+      if (summary()) summary().innerHTML = fcSummaryHtml(hit.data);
     } catch (err) {
-      if (!err.isAuth) card.querySelector(".fc-sub").textContent = "Vorhersage nicht verfügbar: " + err.message;
+      if (err.isAuth) return;
+      card.querySelector(".fc-sub").textContent = "Vorhersage nicht verfügbar: " + err.message;
+      if (summary()) summary().textContent = "Vorhersage nicht verfügbar";
     }
   }));
+}
+
+/** Two-day overview for the device header; tapping it scrolls to the meteogram. */
+function fcSummaryHtml(f) {
+  const today = new Date().toDateString();
+  const tomorrow = new Date(Date.now() + 86400000).toDateString();
+  const days = fcDayStats(f.hours.filter(h => h.time >= Date.now() - 3600000)).slice(0, 2);
+  const parts = days.map(d => {
+    const key = new Date(d.t).toDateString();
+    const name = key === today ? "Heute" : key === tomorrow ? "Morgen"
+      : new Date(d.t).toLocaleDateString(LOCALE, { weekday: "short" });
+    return `<span class="fc-sum-day"><b>${escapeHtml(name)}</b> ${fcInt(d.max)}° / ${fcInt(d.min)}°`
+      + ` · ${d.rain >= 0.1 ? fmtValue(d.rain, 1) + " mm" : "trocken"} · Böen ${fcInt(d.gust)} m/s</span>`;
+  });
+  return `${FC_ICON}${parts.join("")}<span class="fc-sum-link">Vorhersage ↓</span>`;
 }
 
 function drawForecastCard(card, device, f) {
@@ -44,7 +75,7 @@ function drawForecastCard(card, device, f) {
     <div class="fc-head">
       <span class="sensor-icon">${FC_ICON}</span>
       <div class="fc-title">
-        <h3>Lokale Vorhersage · ${escapeHtml(device.name || "–")}</h3>
+        <h3>Lokale Vorhersage</h3>
         <p class="fc-sub">${escapeHtml(fcTerrain(dev))}</p>
       </div>
       <div class="fc-now">${nowT != null ? fmtValue(nowT, 1) + "<span class=\"unit\">°C</span>" : ""}</div>
@@ -54,11 +85,11 @@ function drawForecastCard(card, device, f) {
     <div class="fc-days"></div>
     <div class="fc-chart"></div>
     <div class="fc-legend">
-      <span><i style="background:${FC_COLORS.temp}"></i>Temperatur lokal</span>
+      <span><i class="lg-temp"></i>Temperatur lokal</span>
       <span><i class="dash"></i>DWD ohne Korrektur</span>
-      <span><i style="background:${FC_COLORS.rain}"></i>Regen</span>
-      <span><i style="background:${FC_COLORS.wind}"></i>Wind / Böen</span>
-      <span><i style="background:${FC_COLORS.pressure}"></i>Luftdruck</span>
+      <span><i class="lg-rain"></i>Regen</span>
+      <span><i class="lg-wind"></i>Wind / Böen</span>
+      <span><i class="lg-pres"></i>Luftdruck</span>
     </div>
     <details class="fc-details"><summary>${escapeHtml(fcQuality(f))}</summary>${fcStationTable(f)}</details>
     <p class="fc-source">Quelle: ${escapeHtml(f.attribution || "Deutscher Wetterdienst")}</p>`;
@@ -69,6 +100,7 @@ function drawForecastCard(card, device, f) {
   }));
   const shown = f.hours.filter(h => h.time >= Date.now() - 3600000).slice(0, hours);
   card.querySelector(".fc-days").innerHTML = fcDays(shown);
+  fcPaint(card);
   fcMeteogram(card.querySelector(".fc-chart"), shown, dev);
 }
 
@@ -118,7 +150,7 @@ function fcStationTable(f) {
 
 /* ------------------------------------------------------------ day strip */
 
-function fcDays(hours) {
+function fcDayStats(hours) {
   const days = new Map();
   for (const h of hours) {
     const key = new Date(h.time - 1).toDateString();   // an hour ending at 0:00 belongs to the day before
@@ -128,20 +160,27 @@ function fcDays(hours) {
     d.rain += L.RAIN || 0;
     d.gust = Math.max(d.gust, L.WIND_GUST || 0);
   }
-  let html = "";
-  for (const d of days.values()) {
-    if (d.temps.length === 0) continue;
+  return [...days.values()].filter(d => d.temps.length)
+    .map(d => ({ ...d, max: Math.max(...d.temps), min: Math.min(...d.temps) }));
+}
+
+function fcDays(hours) {
+  return fcDayStats(hours).map(d => {
     const date = new Date(d.t);
-    html += `<div class="fc-day">
-      <b>${escapeHtml(date.toLocaleDateString(undefined, { weekday: "short" }))}</b>
-      <span class="muted">${escapeHtml(date.toLocaleDateString(undefined, { day: "numeric", month: "numeric" }))}</span>
-      <span class="fc-minmax"><span style="color:${fcTempColor(Math.max(...d.temps))}">${fcInt(Math.max(...d.temps))}°</span>
-        <span style="color:${fcTempColor(Math.min(...d.temps))}">${fcInt(Math.min(...d.temps))}°</span></span>
+    return `<div class="fc-day">
+      <b>${escapeHtml(date.toLocaleDateString(LOCALE, { weekday: "short" }))}</b>
+      <span class="muted">${escapeHtml(date.toLocaleDateString(LOCALE, { day: "numeric", month: "numeric" }))}</span>
+      <span class="fc-minmax"><span data-c="${fcTempColor(d.max)}">${fcInt(d.max)}°</span>
+        <span data-c="${fcTempColor(d.min)}">${fcInt(d.min)}°</span></span>
       <span class="fc-rain">${d.rain >= 0.1 ? fmtValue(d.rain, 1) + " mm" : "trocken"}</span>
-      <span class="muted">Böen ${fmtValue(d.gust, 0)} m/s</span>
+      <span class="muted">Böen ${fcInt(d.gust)} m/s</span>
     </div>`;
-  }
-  return html;
+  }).join("");
+}
+
+// The CSP forbids style attributes in markup; colours are set through the DOM instead
+function fcPaint(root) {
+  root.querySelectorAll("[data-c]").forEach(e => { e.style.color = e.dataset.c; });
 }
 
 // cold blue -> mild green -> warm orange -> hot red
@@ -227,10 +266,10 @@ function fcMeteogram(box, hours, dev) {
     }
     if (d.getHours() === 12) {
       s += `<text x="${x(t).toFixed(1)}" y="14" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text)">${escapeHtml(
-        d.toLocaleDateString(undefined, narrow ? { weekday: "short" } : { weekday: "short", day: "numeric", month: "numeric" }))}</text>`;
+        d.toLocaleDateString(LOCALE, narrow ? { weekday: "short" } : { weekday: "short", day: "numeric", month: "numeric" }))}</text>`;
     }
     if (tickEvery < 24 && d.getHours() % tickEvery === 0) {
-      s += `<text x="${x(t).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${d.getHours()}:00</text>`;
+      s += `<text x="${x(t).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${d.getHours()}:00</text>`;
     }
   }
 
@@ -245,7 +284,7 @@ function fcMeteogram(box, hours, dev) {
     const y = v => P.temp.y + (1 - (v - lo) / (hi - lo)) * P.temp.h;
     for (let v = lo; v <= hi + 1e-9; v += st) {
       s += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke-width="1" ${v === 0 ? 'stroke="#78c8ff" stroke-dasharray="4 3"' : 'stroke="var(--border)"'}/>`;
-      s += `<text x="${L - 5}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fcInt(v)}°</text>`;
+      s += `<text x="${L - 5}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">${fcInt(v)}°</text>`;
     }
     const gid = "fcT" + Math.random().toString(36).slice(2, 8);
     const stops = [0, .25, .5, .75, 1].map(k => {
@@ -270,8 +309,8 @@ function fcMeteogram(box, hours, dev) {
     }
     if (!narrow || byDay.size <= 3) {
       for (const d of byDay.values()) {
-        s += `<text x="${x(d.max.t).toFixed(1)}" y="${(y(d.max.v) - 6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="${fcTempColor(d.max.v)}">${fcInt(d.max.v)}°</text>`;
-        s += `<text x="${x(d.min.t).toFixed(1)}" y="${(y(d.min.v) + 13).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="${fcTempColor(d.min.v)}">${fcInt(d.min.v)}°</text>`;
+        s += `<text x="${x(d.max.t).toFixed(1)}" y="${(y(d.max.v) - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${fcTempColor(d.max.v)}">${fcInt(d.max.v)}°</text>`;
+        s += `<text x="${x(d.min.t).toFixed(1)}" y="${(y(d.min.v) + 13).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${fcTempColor(d.min.v)}">${fcInt(d.min.v)}°</text>`;
       }
     }
   }
@@ -282,8 +321,8 @@ function fcMeteogram(box, hours, dev) {
   const ry = v => P.rain.y + P.rain.h - v / rMax * P.rain.h;
   const bw = Math.max(1, (W - L - R) / hours.length - 1);
   s += `<line x1="${L}" x2="${W - R}" y1="${P.rain.y + P.rain.h}" y2="${P.rain.y + P.rain.h}" stroke="var(--border)"/>`;
-  s += `<text x="${L - 5}" y="${P.rain.y + 9}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fmtValue(rMax, 1)}</text>`;
-  s += `<text x="${L - 5}" y="${P.rain.y + P.rain.h}" text-anchor="end" font-size="10" fill="var(--text-muted)">mm</text>`;
+  s += `<text x="${L - 5}" y="${P.rain.y + 9}" text-anchor="end" font-size="11" fill="var(--text-muted)">${fmtValue(rMax, 1)}</text>`;
+  s += `<text x="${L - 5}" y="${P.rain.y + P.rain.h}" text-anchor="end" font-size="11" fill="var(--text-muted)">mm</text>`;
   for (const p of rain) {
     if (p.v < 0.05) continue;
     // value is the hour ending at t
@@ -298,14 +337,14 @@ function fcMeteogram(box, hours, dev) {
   const wy = v => P.wind.y + P.wind.h - v / wTop * P.wind.h;
   for (let v = 0; v <= wTop + 1e-9; v += wst) {
     s += `<line x1="${L}" x2="${W - R}" y1="${wy(v).toFixed(1)}" y2="${wy(v).toFixed(1)}" stroke="var(--border)"/>`;
-    s += `<text x="${L - 5}" y="${(wy(v) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fcInt(v)}</text>`;
+    s += `<text x="${L - 5}" y="${(wy(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">${fcInt(v)}</text>`;
   }
   if (gust.length > 1) {
     s += `<path d="${path(gust, wy)} L ${x(gust[gust.length - 1].t).toFixed(1)} ${wy(0)} L ${x(gust[0].t).toFixed(1)} ${wy(0)} Z" fill="${FC_COLORS.gust}" opacity=".16"/>`;
     s += `<path d="${path(gust, wy)}" fill="none" stroke="${FC_COLORS.gust}" stroke-width="1" opacity=".6"/>`;
   }
   if (wind.length > 1) s += `<path d="${path(wind, wy)}" fill="none" stroke="${FC_COLORS.wind}" stroke-width="2.2" stroke-linejoin="round"/>`;
-  s += `<text x="${W - R}" y="${P.wind.y + 10}" text-anchor="end" font-size="10" fill="var(--text-muted)">m/s</text>`;
+  s += `<text x="${W - R}" y="${P.wind.y + 10}" text-anchor="end" font-size="11" fill="var(--text-muted)">m/s</text>`;
 
   // direction arrows (pointing where the wind blows to)
   const arrowEvery = Math.max(1, Math.round(hours.length / (W / 34)));
@@ -325,10 +364,10 @@ function fcMeteogram(box, hours, dev) {
     if (hi - lo < 4) { const m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
     const py = v => P.pres.y + (1 - (v - lo) / (hi - lo)) * P.pres.h;
     s += `<line x1="${L}" x2="${W - R}" y1="${P.pres.y + P.pres.h}" y2="${P.pres.y + P.pres.h}" stroke="var(--border)"/>`;
-    s += `<text x="${L - 5}" y="${P.pres.y + 9}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fcInt(hi)}</text>`;
-    s += `<text x="${L - 5}" y="${P.pres.y + P.pres.h}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fcInt(lo)}</text>`;
+    s += `<text x="${L - 5}" y="${P.pres.y + 9}" text-anchor="end" font-size="11" fill="var(--text-muted)">${fcInt(hi)}</text>`;
+    s += `<text x="${L - 5}" y="${P.pres.y + P.pres.h}" text-anchor="end" font-size="11" fill="var(--text-muted)">${fcInt(lo)}</text>`;
     s += `<path d="${path(pres, py)}" fill="none" stroke="${FC_COLORS.pressure}" stroke-width="1.8"/>`;
-    s += `<text x="${W - R}" y="${P.pres.y + 10}" text-anchor="end" font-size="10" fill="var(--text-muted)">hPa</text>`;
+    s += `<text x="${W - R}" y="${P.pres.y + 10}" text-anchor="end" font-size="11" fill="var(--text-muted)">hPa</text>`;
   }
 
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Vorhersage-Diagramm">${s}
@@ -352,7 +391,7 @@ function fcHover(box, hours, x, W) {
     guide.setAttribute("x2", xs[i]);
     guide.classList.add("visible");
     const d = new Date(h.time);
-    tip.innerHTML = `<b>${escapeHtml(d.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</b><br>
+    tip.innerHTML = `<b>${escapeHtml(d.toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</b><br>
       ${fmtValue(L.TEMPERATURE, 1)} °C <span class="muted">(DWD ${fmtValue(D.TEMPERATURE, 1)})</span><br>
       Regen ${fmtValue(L.RAIN ?? 0, 1)} mm<br>
       Wind ${fmtValue(L.WIND, 1)} m/s ${compass(L.WIND_DIRECTION)} · Böen ${fmtValue(L.WIND_GUST, 1)}<br>
@@ -377,8 +416,7 @@ window.addEventListener("resize", () => {
   fcResizeTimer = setTimeout(() => {
     document.querySelectorAll(".forecast-card").forEach(card => {
       const id = Number(card.dataset.device), hit = fcCache.get(id);
-      const name = card.querySelector("h3")?.textContent.replace(/^Lokale Vorhersage · /, "");
-      if (hit) drawForecastCard(card, { id, name }, hit.data);
+      if (hit) drawForecastCard(card, { id }, hit.data);
     });
   }, 200);
 });

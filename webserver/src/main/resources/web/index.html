@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <header class="topbar">
@@ -24,10 +24,10 @@
       </div>
     </div>
     <div class="actions">
-      <div id="user-chip" class="user-chip hidden">
+      <button id="user-chip" class="user-chip hidden" type="button" aria-label="Einstellungen" title="Einstellungen">
         <img id="user-pic" class="user-pic hidden" alt="">
         <span id="user-name" class="user-name"></span>
-      </div>
+      </button>
       <button id="btn-logout" class="icon-btn hidden" aria-label="Abmelden">
         <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z" fill="currentColor"/></svg>
       </button>
@@ -42,14 +42,7 @@
 
   <main>
     <section id="view-dashboard">
-      <div class="section-head" id="devices-head">
-        <h2 class="section-title">Geräte</h2>
-      </div>
-      <div id="devices" class="device-list"></div>
-      <div class="section-head">
-        <h2 class="section-title" id="sensors-title">Sensoren</h2>
-      </div>
-      <div id="sensor-grid" class="sensor-grid"></div>
+      <div id="device-sections" class="device-sections"></div>
       <p id="empty-hint" class="empty hidden">Noch keine Messwerte vorhanden.<br>
         Sobald ein Feldgerät Daten meldet, erscheint es hier.</p>
       <div id="pending-hint" class="empty hidden">
@@ -104,7 +97,6 @@
         <button data-tab="users" class="active">Benutzer</button>
         <button data-tab="network">Netzwerk</button>
         <button data-tab="server">Server</button>
-        <button data-tab="app">App</button>
       </div>
 
       <div id="admin-users" class="admin-tab">
@@ -157,22 +149,6 @@
         </div>
       </form>
 
-      <form id="admin-app" class="admin-tab admin-panel hidden" autocomplete="off">
-        <p class="hint">Gilt nur für diesen Browser bzw. dieses Gerät.</p>
-        <label for="set-refresh">Auto-Aktualisierung</label>
-        <select id="set-refresh">
-          <option value="0">aus</option>
-          <option value="10">10 s</option>
-          <option value="30">30 s</option>
-          <option value="60">60 s</option>
-        </select>
-        <label for="set-server">Server-URL</label>
-        <input id="set-server" type="text" inputmode="url" placeholder="leer = aktuelle Seite">
-        <p class="hint">Nur für die native App auf dem Phone: z.B. <code>https://sh.example.org</code></p>
-        <div class="panel-actions">
-          <button type="submit" class="primary-btn">Speichern</button>
-        </div>
-      </form>
     </section>
   </main>
 
@@ -267,10 +243,32 @@
           <input id="loc-lon" type="text" inputmode="decimal" autocomplete="off" placeholder="z.B. 7.6543">
         </div>
       </div>
+      <button type="button" id="btn-geo" class="secondary-btn geo-btn">Aktuellen Standort übernehmen</button>
       <label for="loc-elev">Höhe über NN in m (optional)</label>
       <input id="loc-elev" type="text" inputmode="decimal" autocomplete="off" placeholder="aus dem Geländemodell">
       <p class="hint">Koordinaten werden an Bright Sky (DWD-Daten) und Open-Meteo (Geländehöhe) gesendet.
         Leere Felder entfernen den Standort. In die Breite kann auch „52.12, 7.65“ eingefügt werden.</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
+        <button value="save">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog">
+    <form method="dialog" id="settings-form">
+      <h2>Einstellungen</h2>
+      <p class="hint">Gelten nur für diesen Browser bzw. dieses Gerät.</p>
+      <label for="set-refresh">Auto-Aktualisierung</label>
+      <select id="set-refresh">
+        <option value="0">aus</option>
+        <option value="10">10 s</option>
+        <option value="30">30 s</option>
+        <option value="60">60 s</option>
+      </select>
+      <label for="set-server">Server-URL</label>
+      <input id="set-server" type="text" inputmode="url" placeholder="leer = aktuelle Seite">
+      <p class="hint">Nur für die native App auf dem Phone: z.B. <code>https://sh.example.org</code></p>
       <div class="dialog-actions">
         <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
         <button value="save">Speichern</button>
@@ -296,7 +294,7 @@
   </dialog>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="forecast.js?v=1"></script>
-  <script src="app.js?v=12"></script>
+  <script src="forecast.js?v=2"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

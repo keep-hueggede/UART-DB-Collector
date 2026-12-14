@@ -97,7 +97,15 @@ function sensorLabel(type) {
 
 /* -------------------------------------------------------------- helpers */
 
+// The UI is German, so numbers and dates are too, whatever the browser language
+const LOCALE = "de-DE";
+
 const COMPASS = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"];
+
+// Stored units are plain ASCII ("C"); show the usual symbol
+function unitLabel(unit) {
+  return unit === "C" ? "°C" : (unit || "");
+}
 
 function compass(deg) {
   const n = Number(deg);
@@ -122,7 +130,7 @@ function fmtValue(v, digits) {
   const n = typeof v === "number" ? v : parseFloat(v);
   if (Number.isNaN(n)) return String(v);
   const d = digits !== undefined ? digits : (Math.abs(n) >= 100 ? 1 : Math.abs(n) >= 10 ? 1 : 2);
-  return n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: 0 });
+  return n.toLocaleString(LOCALE, { maximumFractionDigits: d, minimumFractionDigits: 0 });
 }
 
 function fmtTime(ms, withDate) {
@@ -130,7 +138,7 @@ function fmtTime(ms, withDate) {
   const d = new Date(ms);
   const opts = { hour: "2-digit", minute: "2-digit" };
   if (withDate) { opts.day = "2-digit"; opts.month = "2-digit"; }
-  return d.toLocaleString(undefined, opts);
+  return d.toLocaleString(LOCALE, opts);
 }
 
 function ageMs(ms) {
@@ -401,6 +409,11 @@ $("btn-logout").addEventListener("click", async () => {
 
 /* ------------------------------------------------------------ dashboard */
 
+// A value counts as outdated after 3 report intervals, at least 15 min
+const STALE_MIN_MS = 15 * 60_000;
+const sensorInterval = new Map();   // sensorId -> typical ms between reports
+const rain24 = new Map();           // sensorId -> 24 h total
+
 async function loadDashboard() {
   const [devices, sensors, latest] = await Promise.all([
     api("/api/devices"),
@@ -412,14 +425,10 @@ async function loadDashboard() {
   const battery = new Map(sensors.filter(s => s.sensorType === "BATTERY_LOW")
     .map(s => [s.deviceId, byId.get(s.id)]));
   const shown = sensors.filter(s => s.sensorType !== "BATTERY_LOW");
-  renderDevices(devices, battery);
-  renderSensors(shown, latest);
-  const forecasts = renderForecastCards(devices);
+  renderDashboard(devices, shown, byId, battery);
   const pending = state.me && !state.me.approved && devices.length === 0;
   $("pending-hint").classList.toggle("hidden", !pending);
   $("empty-hint").classList.toggle("hidden", pending || shown.length > 0);
-  $("devices-head").classList.toggle("hidden", pending);
-  $("sensors-title").classList.toggle("hidden", shown.length === 0);
   const latestTs = latest.map(m => m.timestamp).filter(Boolean).sort((a, b) => b - a)[0];
   const line = $("status-line");
   line.className = "status-line ok";
@@ -427,17 +436,20 @@ async function loadDashboard() {
     ? `Letzter Wert ${fmtAge(latestTs)}`
     : `${sensors.length} Sensor${sensors.length === 1 ? "" : "en"} · keine eigenen Daten`;
 
+  const forecasts = renderForecastCards(devices);
   await Promise.all(shown.map(async s => {
     try {
-      const data = await api(`/api/measurements?sensorId=${s.id}&window=86400000&limit=500`);
-      const slot = document.querySelector(`.sensor-card[data-id="${s.id}"] .sensor-spark-slot`);
-      if (slot) renderSparkline(slot, data.points, s.unit || "");
+      const data = await api(`/api/measurements?sensorId=${s.id}&window=86400000&limit=144`);
+      const card = document.querySelector(`.sensor-card[data-id="${s.id}"]`);
+      if (!card) return;
+      if (data.stats?.count > 1) sensorInterval.set(s.id, 86400000 / data.stats.count);
+      renderSparkline(card.querySelector(".sensor-spark-slot"), data.points, unitLabel(s.unit));
       // Rain arrives per report interval: the card shows the 24 h total instead
       if (s.sensorType === "RAIN") {
-        const card = document.querySelector(`.sensor-card[data-id="${s.id}"]`);
-        card.querySelector(".sensor-value").innerHTML =
-          `${fmtValue(data.stats?.sum ?? 0)}<span class="unit">${escapeHtml(s.unit || "")} / 24 h</span>`;
+        rain24.set(s.id, data.stats?.sum ?? 0);
+        card.querySelector(".sensor-value").innerHTML = sensorValueHtml(s, byId.get(s.id));
       }
+      markStale(card, s, byId.get(s.id));
     } catch (_) { /* sparkline is optional */ }
   }));
   await forecasts;
@@ -445,61 +457,128 @@ async function loadDashboard() {
 
 const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
-function renderDevices(devices, battery) {
-  const root = $("devices");
-  root.innerHTML = "";
-  for (const d of devices) {
-    const bat = battery.get(d.id);
-    const count = (d.sensorCount || 0) - (battery.has(d.id) ? 1 : 0);
-    const card = el("div", "device-card" + (bat && Number(bat.value) >= 0.5 ? " battery-low" : ""));
-    card.innerHTML = `
-      <span class="device-dot ${d.online ? "on" : ""}"></span>
-      <div>
-        <h3>${escapeHtml(d.name || "–")}</h3>
-        <p>${escapeHtml(d.deviceType || "SENSOR")} · ${count} Sensor${count === 1 ? "" : "en"}${d.firmware ? " · Firmware " + escapeHtml(d.firmware) : ""}</p>
-        ${batteryTag(bat)}
-      </div>
-      <div class="device-meta">${d.lastSeen ? fmtAge(d.lastSeen) : ""}</div>
-      <button class="icon-btn device-edit admin-only" aria-label="Bearbeiten">${PENCIL_ICON}</button>`;
-    card.querySelector(".device-edit").addEventListener("click", e => {
-      e.stopPropagation();
-      openRename(d);
-    });
-    root.appendChild(card);
+// One section per device: header, sensor tiles, forecast. Existing elements are
+// updated in place, so a refresh keeps scroll position and open tooltips.
+function renderDashboard(devices, sensors, byId, battery) {
+  const root = $("device-sections");
+  const known = new Set(devices.map(d => d.id));
+  const groups = devices.map(d => ({ d, sensors: sensors.filter(s => s.deviceId === d.id) }));
+  const orphans = sensors.filter(s => !known.has(s.deviceId));
+  if (orphans.length) groups.push({ d: { id: "other", name: "Weitere Sensoren", orphan: true }, sensors: orphans });
+
+  const keep = new Set();
+  for (const g of groups) {
+    const key = String(g.d.id);
+    keep.add(key);
+    let sec = root.querySelector(`:scope > .device-section[data-device="${key}"]`);
+    if (!sec) {
+      sec = el("section", "device-section");
+      sec.dataset.device = key;
+      sec.innerHTML = '<header class="device-head"></header><div class="sensor-grid"></div><div class="fc-slot"></div>';
+      sec.querySelector(".device-head").addEventListener("click", e => {
+        if (e.target.closest(".device-edit")) openRename(sec.device);
+        else if (e.target.closest(".fc-summary")) sec.querySelector(".forecast-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    root.appendChild(sec);   // moves existing sections into the current order
+    sec.device = g.d;
+    renderDeviceHead(sec.querySelector(".device-head"), g.d, battery.get(g.d.id), g.sensors.length);
+    renderSensorCards(sec.querySelector(".sensor-grid"), g.sensors, byId);
   }
+  for (const sec of [...root.children]) if (!keep.has(sec.dataset.device)) sec.remove();
 }
 
-function renderSensors(sensors, latest) {
-  const byId = new Map(latest.map(m => [m.sensorId, m]));
-  const grid = $("sensor-grid");
-  grid.innerHTML = "";
-  for (const s of sensors) {
-    const m = byId.get(s.id) || {};
-    const card = el("button", "sensor-card");
-    card.dataset.id = s.id;
-    card.innerHTML = `
-      <div class="sensor-head">
-        <span class="sensor-icon">${sensorIcon(s.sensorType)}</span>
-        <span class="sensor-name" title="${escapeHtml(s.deviceName)}">${escapeHtml(s.deviceName)} · ${escapeHtml(sensorLabel(s.sensorType))}</span>
-      </div>
-      <div class="sensor-value">${s.sensorType === "BATTERY_LOW" ? batteryText(m.value) : fmtValue(m.value, s.sensorType === "WIND_DIRECTION" ? 0 : undefined)}<span class="unit">${escapeHtml(s.unit || "")}${s.sensorType === "WIND_DIRECTION" ? " " + compass(m.value) : ""}</span></div>
-      <div class="sensor-spark-slot"></div>
-      <div class="sensor-time">${m.timestamp ? fmtAge(m.timestamp) : "keine Daten"}</div>`;
-    card.addEventListener("click", () => openDetail(s.id));
-    grid.appendChild(card);
+function renderDeviceHead(head, d, bat, count) {
+  head.classList.toggle("battery-low", !!(bat && Number(bat.value) >= 0.5));
+  if (d.orphan) {
+    head.innerHTML = `<div class="device-info"><h2>${escapeHtml(d.name)}</h2></div>`;
+    return;
   }
+  const meta = [d.deviceType || "SENSOR", `${count} Sensor${count === 1 ? "" : "en"}`];
+  if (d.firmware) meta.push("Firmware " + d.firmware);
+  if (d.lastSeen) meta.push("zuletzt " + fmtAge(d.lastSeen));
+  const cached = typeof fcCache !== "undefined" ? fcCache.get(d.id) : null;
+  head.innerHTML = `
+    <span class="device-dot ${d.online ? "on" : ""}" title="${d.online ? "online" : "offline"}"></span>
+    <div class="device-info">
+      <h2>${escapeHtml(d.name || "–")}</h2>
+      <p>${escapeHtml(meta.join(" · "))}</p>
+      ${batteryTag(bat)}
+    </div>
+    <button class="icon-btn device-edit admin-only" aria-label="Gerät bearbeiten" title="Gerät bearbeiten">${PENCIL_ICON}</button>
+    ${d.hasLocation ? `<button class="fc-summary" type="button">${cached ? fcSummaryHtml(cached.data) : "Vorhersage lädt…"}</button>` : ""}`;
+}
+
+function sensorValueHtml(s, m) {
+  m = m || {};
+  if (s.sensorType === "BATTERY_LOW") return batteryText(m.value);
+  if (s.sensorType === "RAIN" && rain24.has(s.id)) {
+    return `${fmtValue(rain24.get(s.id))}<span class="unit">${escapeHtml(unitLabel(s.unit))} / 24 h</span>`;
+  }
+  if (s.sensorType === "WIND_DIRECTION") {
+    if (m.value == null) return "–";
+    return `${windArrow(m.value)}${escapeHtml(compass(m.value))}<span class="unit">${fmtValue(m.value, 0)}°</span>`;
+  }
+  return `${fmtValue(m.value)}<span class="unit">${escapeHtml(unitLabel(s.unit))}</span>`;
+}
+
+// Arrow pointing where the wind blows to (the reading says where it comes from)
+function windArrow(deg) {
+  return `<svg class="wind-arrow" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(${(Number(deg) + 180) % 360} 12 12)">`
+    + '<path d="M12 3 18 20 12 16.5 6 20Z" fill="currentColor"/></g></svg>';
+}
+
+function markStale(card, s, m) {
+  const ts = m?.timestamp;
+  const limit = Math.max(STALE_MIN_MS, 3 * (sensorInterval.get(s.id) || 0));
+  const stale = !!ts && Date.now() - ts > limit;
+  card.classList.toggle("stale", stale);
+  const time = card.querySelector(".sensor-time");
+  time.textContent = ts ? (stale ? "veraltet · " : "") + fmtAge(ts) : "keine Daten";
+}
+
+function renderSensorCards(grid, sensors, byId) {
+  const keep = new Set();
+  // the name tells sensors of the same type on one device apart
+  const types = sensors.map(s => s.sensorType);
+  for (const s of sensors) {
+    keep.add(String(s.id));
+    let card = grid.querySelector(`.sensor-card[data-id="${s.id}"]`);
+    if (!card) {
+      card = el("button", "sensor-card");
+      card.dataset.id = s.id;
+      card.innerHTML = `
+        <div class="sensor-head"><span class="sensor-icon"></span><span class="sensor-name"></span></div>
+        <div class="sensor-value"></div>
+        <div class="sensor-spark-slot"></div>
+        <div class="sensor-time"></div>`;
+      card.addEventListener("click", () => go("sensor-" + s.id));
+    }
+    grid.appendChild(card);
+    const m = byId.get(s.id);
+    const dup = types.filter(t => t === s.sensorType).length > 1;
+    card.querySelector(".sensor-icon").innerHTML = sensorIcon(s.sensorType);
+    card.querySelector(".sensor-name").textContent = sensorLabel(s.sensorType) + (dup && s.name ? " · " + s.name : "");
+    card.querySelector(".sensor-value").innerHTML = sensorValueHtml(s, m);
+    markStale(card, s, m);
+  }
+  for (const c of [...grid.children]) if (!keep.has(c.dataset.id)) c.remove();
 }
 
 /* --------------------------------------------------------------- detail */
 
-async function openDetail(sensorId) {
-  state.currentSensorId = sensorId;
-  const s = state.sensors.find(x => x.id === sensorId);
+function detailHeader(s) {
   $("detail-icon").innerHTML = sensorIcon(s?.sensorType);
   $("detail-title").textContent = sensorLabel(s?.sensorType) + (s?.deviceName ? " · " + s.deviceName : "");
+}
+
+async function openDetail(sensorId) {
+  state.currentSensorId = sensorId;
+  state.adminOpen = false;
+  const s = state.sensors.find(x => x.id === sensorId);
+  detailHeader(s);
   $("detail-sub").textContent = s ? `${s.name || s.sensorType} · ${s.deviceName}` : "";
-  $("view-dashboard").classList.add("hidden");
-  $("view-detail").classList.remove("hidden");
+  showView("detail");
   window.scrollTo(0, 0);
   await loadDetail();
 }
@@ -507,9 +586,10 @@ async function openDetail(sensorId) {
 async function loadDetail() {
   const id = state.currentSensorId;
   if (id == null) return;
-  const data = await api(`/api/measurements?sensorId=${id}&window=${state.rangeMs}&limit=2000`);
+  const data = await api(`/api/measurements?sensorId=${id}&window=${state.rangeMs}&limit=600`);
   if (state.currentSensorId !== id) return; // user navigated away
-  const unit = data.sensor?.unit || "";
+  const unit = unitLabel(data.sensor?.unit);
+  if (data.sensor) detailHeader(data.sensor);
   const cal = data.sensor?.calibration || { factor: 1, offset: 0 };
   state.currentCalibration = cal;
   const s = data.sensor;
@@ -535,12 +615,7 @@ async function loadDetail() {
   $("stat-count").textContent = data.stats?.count ?? "–";
 }
 
-$("btn-back").addEventListener("click", () => {
-  state.currentSensorId = null;
-  $("view-detail").classList.add("hidden");
-  $("view-dashboard").classList.remove("hidden");
-  refresh().catch(() => {});
-});
+$("btn-back").addEventListener("click", goBack);
 
 $("range-tabs").addEventListener("click", e => {
   const btn = e.target.closest("button[data-window]");
@@ -553,26 +628,20 @@ $("range-tabs").addEventListener("click", e => {
 /* ---------------------------------------------------------------- admin */
 
 const reportError = err => { if (!err.isAuth) toast(err.message, true); };
-const ADMIN_TABS = { users: () => loadAdminUsers(), network: () => loadAdminNetwork(), server: () => loadAdminSettings(), app: async () => loadAppSettings() };
+const ADMIN_TABS = { users: () => loadAdminUsers(), network: () => loadAdminNetwork(), server: () => loadAdminSettings() };
 
 $("btn-settings").addEventListener("click", () => {
-  if (!isAdmin()) return; // the button is hidden for users; the API enforces it anyway
-  state.currentSensorId = null;
-  state.adminOpen = true;
-  $("view-dashboard").classList.add("hidden");
-  $("view-detail").classList.add("hidden");
-  $("view-admin").classList.remove("hidden");
-  window.scrollTo(0, 0);
-  showAdminTab("users");
+  if (isAdmin()) go("admin"); // the button is hidden for users; the API enforces it anyway
 });
 
-$("btn-admin-back").addEventListener("click", closeAdmin);
+$("btn-admin-back").addEventListener("click", goBack);
 
-function closeAdmin() {
-  state.adminOpen = false;
-  $("view-admin").classList.add("hidden");
-  $("view-dashboard").classList.remove("hidden");
-  refresh().catch(() => {});
+function openAdmin(tab) {
+  state.currentSensorId = null;
+  state.adminOpen = true;
+  showView("admin");
+  window.scrollTo(0, 0);
+  showAdminTab(ADMIN_TABS[tab] ? tab : "users");
 }
 
 $("admin-tabs").addEventListener("click", e => {
@@ -581,6 +650,7 @@ $("admin-tabs").addEventListener("click", e => {
 });
 
 function showAdminTab(tab) {
+  history.replaceState(null, "", "#admin-" + tab);
   for (const b of $("admin-tabs").children) b.classList.toggle("active", b.dataset.tab === tab);
   for (const name of Object.keys(ADMIN_TABS)) {
     $("admin-" + name).classList.toggle("hidden", name !== tab);
@@ -896,6 +966,25 @@ function readLocation() {
   return { lat, lon, elevation: lat === null ? null : elevation };
 }
 
+// Fills the fields from the phone's position (needs HTTPS and the user's consent)
+$("btn-geo").addEventListener("click", () => {
+  if (!navigator.geolocation) { toast("Standortabfrage wird nicht unterstützt", true); return; }
+  const btn = $("btn-geo");
+  btn.disabled = true;
+  btn.textContent = "Ermittle Standort…";
+  const done = () => { btn.disabled = false; btn.textContent = "Aktuellen Standort übernehmen"; };
+  navigator.geolocation.getCurrentPosition(pos => {
+    $("loc-lat").value = pos.coords.latitude.toFixed(5);
+    $("loc-lon").value = pos.coords.longitude.toFixed(5);
+    const acc = Math.round(pos.coords.accuracy);
+    toast(`Standort übernommen (±${acc} m)` + (acc > 100 ? " – am Gerät genauer messen" : ""));
+    done();
+  }, err => {
+    toast(err.code === 1 ? "Standortzugriff verweigert" : "Standort nicht ermittelbar", true);
+    done();
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+});
+
 /* ---------------------------------------------------------- calibration */
 
 const calDlg = $("calibration-dialog");
@@ -975,22 +1064,68 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && state.loggedIn) refresh().catch(() => {});
 });
 
-/* ------------------------------------------------ app settings (admin) */
+/* ------------------------------------------------- app settings (all) */
 
-function loadAppSettings() {
+// Per browser: refresh interval and, for the native app, the server URL
+const settingsDlg = $("settings-dialog");
+
+$("user-chip").addEventListener("click", () => {
   $("set-server").value = settings.serverUrl;
   $("set-refresh").value = String(settings.refreshSec);
+  settingsDlg.showModal();
+});
+
+$("settings-form").addEventListener("submit", () => {
+  // returnValue is set once the dialog has closed
+  setTimeout(() => {
+    if (settingsDlg.returnValue !== "save") return;
+    settings.serverUrl = $("set-server").value.trim();
+    settings.refreshSec = parseInt($("set-refresh").value, 10);
+    localStorage.setItem("settings.serverUrl", settings.serverUrl);
+    localStorage.setItem("settings.refreshSec", String(settings.refreshSec));
+    scheduleRefresh();
+    toast("Einstellungen gespeichert");
+  }, 0);
+});
+
+/* -------------------------------------------------------------- routing */
+
+// #sensor-12, #admin, #admin-network; anything else is the dashboard.
+// Views live in the history, so the phone's back gesture returns to the dashboard.
+function showView(name) {
+  for (const v of ["dashboard", "detail", "admin"]) $("view-" + v).classList.toggle("hidden", v !== name);
 }
 
-$("admin-app").addEventListener("submit", e => {
-  e.preventDefault();
-  settings.serverUrl = $("set-server").value.trim();
-  settings.refreshSec = parseInt($("set-refresh").value, 10);
-  localStorage.setItem("settings.serverUrl", settings.serverUrl);
-  localStorage.setItem("settings.refreshSec", String(settings.refreshSec));
-  scheduleRefresh();
-  toast("Einstellungen gespeichert");
-});
+function go(hash) {
+  state.navFromApp = true;
+  location.hash = hash;
+}
+
+function goBack() {
+  if (state.navFromApp) history.back();
+  else location.replace("#");
+}
+
+function route() {
+  if (!state.loggedIn) return;
+  const h = location.hash.replace(/^#/, "");
+  const sensor = h.match(/^sensor-(\d+)$/);
+  const admin = h.match(/^admin(?:-(\w+))?$/);
+  if (sensor) {
+    openDetail(Number(sensor[1])).catch(reportError);
+  } else if (admin && isAdmin()) {
+    openAdmin(admin[1] || "users");
+  } else {
+    const wasElsewhere = state.currentSensorId != null || state.adminOpen;
+    state.currentSensorId = null;
+    state.adminOpen = false;
+    state.navFromApp = false;
+    showView("dashboard");
+    if (wasElsewhere) refresh().catch(() => {});
+  }
+}
+
+window.addEventListener("hashchange", route);
 
 /* ------------------------------------------------------------- start-up */
 
@@ -1021,6 +1156,11 @@ if ("serviceWorker" in navigator) {
     showApp(null);
   }
   if (fragment === "error") toast("Google-Anmeldung fehlgeschlagen", true);
-  refresh().catch(err => { if (!err.isAuth) toast(err.message, true); });
+  if (/^#(sensor|admin)/.test(location.hash)) {
+    route();
+    loadDashboard().catch(() => {});   // labels for the views, and ready behind them
+  } else {
+    refresh().catch(err => { if (!err.isAuth) toast(err.message, true); });
+  }
   scheduleRefresh();
 })();
