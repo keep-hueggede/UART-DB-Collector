@@ -147,6 +147,9 @@ public class ForecastService {
         dev.put("aspect", site.aspect());
         dev.put("tpi", site.tpi());
         dev.put("position", site.position());
+        // rough position (about 10 km) for day/night shading; the exact one stays admin-only
+        dev.put("latApprox", Math.round(site.lat() * 10) / 10.0);
+        dev.put("lonApprox", Math.round(site.lon() * 10) / 10.0);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("device", dev);
         body.put("generatedAt", lf.generatedAt());
