@@ -4,6 +4,8 @@
    Uses helpers from app.js ($, el, escapeHtml, fmtValue, compass). */
 
 const FC_RANGES = [{ h: 24, label: "24 h" }, { h: 48, label: "48 h" }, { h: 120, label: "5 Tage" }, { h: 240, label: "10 Tage" }];
+// hours of measured history in front of "now", per view
+const FC_BACK = { 24: 5, 48: 8, 120: 12, 240: 24 };
 const FC_POSITION = { VALLEY: "Senke / Tal", FLAT: "eben", SLOPE: "Hang", RIDGE: "Kuppe / Rücken" };
 const FC_CACHE_MS = 10 * 60 * 1000;
 const FC_COLORS = { temp: "#ff8a5c", rain: "#4ea1ff", wind: "#3fb9a6", gust: "#3fb9a6", pressure: "#b392f0" };
@@ -98,10 +100,19 @@ function drawForecastCard(card, device, f) {
     fcRange.set(device.id, Number(b.dataset.h));
     drawForecastCard(card, device, f);
   }));
-  const shown = f.hours.filter(h => h.time >= Date.now() - 3600000).slice(0, hours);
+  const shown = fcWindow(f, hours);
   card.querySelector(".fc-days").innerHTML = fcDays(shown);
   fcPaint(card);
   fcMeteogram(card.querySelector(".fc-chart"), shown, dev);
+}
+
+/** Measured hours from FC_BACK before now, then the forecast for the chosen length. */
+function fcWindow(f, hours) {
+  const now = Date.now(), from = now - (FC_BACK[hours] || 0) * 3600000;
+  const past = (f.measured || []).filter(m => m.time >= from && m.time <= now)
+    .map(m => ({ time: m.time, local: m.values, measured: true }));
+  const after = past.length ? past[past.length - 1].time : now - 3600000;
+  return past.concat(f.hours.filter(h => h.time > after).slice(0, hours));
 }
 
 // whole numbers for axis labels: no "-0", no thousands separator (1012 hPa)
@@ -258,6 +269,15 @@ function fcMeteogram(box, hours, dev) {
     }
   }
   const hourMs = 3600000;
+  const lastMeasured = hours.filter(h => h.measured).pop();
+  if (lastMeasured) {
+    const nx = x(Math.min(Math.max(Date.now(), t0), t1)).toFixed(1);
+    s += `<rect x="${L}" y="${P.temp.y}" width="${(nx - L).toFixed(1)}" height="${H - 20 - P.temp.y}" fill="var(--fc-past)"/>`;
+    s += `<line x1="${nx}" y1="${P.temp.y - 4}" x2="${nx}" y2="${H - 18}" stroke="var(--accent)" stroke-width="1.5"/>`;
+    const ly = P.temp.y + P.temp.h - 5;
+    s += `<text x="${(+nx + 4).toFixed(1)}" y="${ly}" font-size="11" font-weight="600" fill="var(--accent)">jetzt</text>`;
+    s += `<text x="${(+nx - 4).toFixed(1)}" y="${ly}" text-anchor="end" font-size="11" fill="var(--text-muted)">gemessen</text>`;
+  }
   const spanH = (t1 - t0) / hourMs;
   // 24 h view: a label and a faint line for every hour
   const hourly = spanH <= 30;
@@ -305,6 +325,9 @@ function fcMeteogram(box, hours, dev) {
     }
     if (td.length > 1) s += `<path d="${path(td, y)}" fill="none" stroke="var(--text-muted)" stroke-width="1.3" stroke-dasharray="4 3"/>`;
     if (tl.length > 1) s += `<path d="${path(tl, y)}" fill="none" stroke="url(#${gid})" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // measured part drawn over it in plain white, joined to the first forecast hour
+    const nPast = hours.filter(h => h.measured && val(h, "TEMPERATURE") != null).length;
+    if (nPast) s += `<path d="${path(tl.slice(0, nPast + 1), y)}" fill="none" stroke="var(--text)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
     // daily extremes
     const byDay = new Map();
     for (const p of tl) {
@@ -408,8 +431,9 @@ function fcHover(box, hours, x, W) {
     guide.setAttribute("x2", xs[i]);
     guide.classList.add("visible");
     const d = new Date(h.time);
-    tip.innerHTML = `<b>${escapeHtml(d.toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</b><br>
-      ${fmtValue(L.TEMPERATURE, 1)} °C <span class="muted">(DWD ${fmtValue(D.TEMPERATURE, 1)})</span><br>
+    tip.innerHTML = `<b>${escapeHtml(d.toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</b>
+      ${h.measured ? '<span class="muted">gemessen</span>' : ""}<br>
+      ${fmtValue(L.TEMPERATURE, 1)} °C ${h.measured ? "" : `<span class="muted">(DWD ${fmtValue(D.TEMPERATURE, 1)})</span>`}<br>
       Regen ${fmtValue(L.RAIN ?? 0, 1)} mm<br>
       Wind ${fmtValue(L.WIND, 1)} m/s ${compass(L.WIND_DIRECTION)} · Böen ${fmtValue(L.WIND_GUST, 1)}<br>
       ${L.PRESSURE != null ? fmtValue(L.PRESSURE, 1) + " hPa" : ""}`;

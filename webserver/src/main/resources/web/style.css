@@ -775,6 +775,7 @@ dialog { max-height: 90dvh; overflow-y: auto; }
 
 .forecast-card {
   --fc-night: rgba(0, 0, 0, .28);
+  --fc-past: rgba(255, 255, 255, .05);
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
