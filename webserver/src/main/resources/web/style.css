@@ -767,26 +767,54 @@ dialog { max-height: 90dvh; overflow-y: auto; }
 /* ------------------------------------------------------------ forecast */
 
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-dialog.wide { width: min(96vw, 560px); }
-.device-forecast { flex: none; width: 36px; height: 36px; }
-.device-forecast svg { width: 18px; height: 18px; }
-body:not(.is-admin) .device-forecast { margin-right: -8px; }
-.fc-terrain { margin: 0 0 4px; font-size: 14px; }
-.fc-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.fc-table th {
-  text-align: left;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-muted);
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--border);
+
+.forecast-card {
+  --fc-night: rgba(0, 0, 0, .28);
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
 }
-.fc-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.fc-table .muted { color: var(--text-muted); font-size: 12px; }
-.fc-hours tr.fc-day td {
-  padding-top: 10px;
+.fc-head { display: flex; align-items: center; gap: 10px; }
+.fc-title { min-width: 0; }
+.fc-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.fc-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.fc-now { margin-left: auto; font-size: 26px; font-weight: 650; letter-spacing: -.3px; white-space: nowrap; }
+.fc-now .unit { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-left: 2px; }
+.fc-tabs { margin: 0; }
+.fc-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.fc-day {
+  flex: 1 0 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-bottom: none;
 }
+.fc-day b { font-size: 13px; }
+.fc-minmax { font-size: 16px; font-weight: 650; display: flex; gap: 6px; }
+.fc-rain { color: #4ea1ff; }
+.fc-chart { position: relative; width: 100%; }
+.fc-chart svg { display: block; width: 100%; height: auto; }
+.fc-guide { stroke: var(--text-muted); stroke-width: 1; opacity: 0; }
+.fc-guide.visible { opacity: .8; }
+.fc-tip { top: 28px; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+.fc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--text-muted); }
+.fc-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.fc-legend i.dash { background: repeating-linear-gradient(90deg, var(--text-muted) 0 4px, transparent 4px 7px); }
+.fc-details { font-size: 12px; color: var(--text-muted); }
+.fc-details summary { cursor: pointer; }
+.fc-details .hint { font-size: 11px; margin: 4px 0 0; }
+.fc-source { margin: 0; font-size: 11px; color: var(--text-muted); }
+.fc-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fc-table th { text-align: left; font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.fc-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); color: var(--text); }
+.fc-table .muted { color: var(--text-muted); }

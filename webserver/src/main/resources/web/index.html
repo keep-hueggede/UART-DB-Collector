@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <header class="topbar">
@@ -278,16 +278,6 @@
     </form>
   </dialog>
 
-  <dialog id="forecast-dialog" class="wide">
-    <form method="dialog">
-      <h2 id="forecast-title">Vorhersage</h2>
-      <div id="forecast-body"></div>
-      <div class="dialog-actions">
-        <button value="close">Schließen</button>
-      </div>
-    </form>
-  </dialog>
-
   <dialog id="calibration-dialog">
     <form method="dialog" id="calibration-form">
       <h2>Korrekturwerte</h2>
@@ -306,6 +296,7 @@
   </dialog>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=11"></script>
+  <script src="forecast.js?v=1"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
