@@ -3,7 +3,7 @@
 /* Local forecast card: meteogram of temperature, rain, wind and pressure.
    Uses helpers from app.js ($, el, escapeHtml, fmtValue, compass). */
 
-const FC_RANGES = [{ h: 48, label: "48 h" }, { h: 120, label: "5 Tage" }, { h: 240, label: "10 Tage" }];
+const FC_RANGES = [{ h: 24, label: "24 h" }, { h: 48, label: "48 h" }, { h: 120, label: "5 Tage" }, { h: 240, label: "10 Tage" }];
 const FC_POSITION = { VALLEY: "Senke / Tal", FLAT: "eben", SLOPE: "Hang", RIDGE: "Kuppe / Rücken" };
 const FC_CACHE_MS = 10 * 60 * 1000;
 const FC_COLORS = { temp: "#ff8a5c", rain: "#4ea1ff", wind: "#3fb9a6", gust: "#3fb9a6", pressure: "#b392f0" };
@@ -67,7 +67,7 @@ function fcSummaryHtml(f) {
 }
 
 function drawForecastCard(card, device, f) {
-  const hours = fcRange.get(device.id) || 48;
+  const hours = fcRange.get(device.id) || 24;
   const dev = f.device || {};
   const now = f.hours.find(h => h.time >= Date.now() - 1800000) || f.hours[0];
   const nowT = now?.local?.TEMPERATURE;
@@ -258,9 +258,15 @@ function fcMeteogram(box, hours, dev) {
     }
   }
   const hourMs = 3600000;
-  const tickEvery = (t1 - t0) / hourMs > 130 ? 24 : (t1 - t0) / hourMs > 60 ? 12 : 6;
+  const spanH = (t1 - t0) / hourMs;
+  // 24 h view: a label and a faint line for every hour
+  const hourly = spanH <= 30;
+  const tickEvery = hourly ? 1 : spanH > 130 ? 24 : spanH > 60 ? 12 : 6;
   for (let t = Math.ceil(t0 / hourMs) * hourMs; t <= t1; t += hourMs) {
     const d = new Date(t);
+    if (hourly && d.getHours() !== 0) {
+      s += `<line x1="${x(t).toFixed(1)}" y1="${P.temp.y}" x2="${x(t).toFixed(1)}" y2="${H - 18}" stroke="var(--border)" stroke-width="1" opacity=".45"/>`;
+    }
     if (d.getHours() === 0) {
       s += `<line x1="${x(t).toFixed(1)}" y1="4" x2="${x(t).toFixed(1)}" y2="${H - 18}" stroke="var(--border)" stroke-width="1"/>`;
     }
@@ -269,7 +275,8 @@ function fcMeteogram(box, hours, dev) {
         d.toLocaleDateString(LOCALE, narrow ? { weekday: "short" } : { weekday: "short", day: "numeric", month: "numeric" }))}</text>`;
     }
     if (tickEvery < 24 && d.getHours() % tickEvery === 0) {
-      s += `<text x="${x(t).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${d.getHours()}:00</text>`;
+      const label = hourly ? String(d.getHours()) : d.getHours() + ":00";
+      s += `<text x="${x(t).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="${hourly && narrow ? 10 : 11}" fill="var(--text-muted)">${label}</text>`;
     }
   }
 
@@ -307,7 +314,14 @@ function fcMeteogram(box, hours, dev) {
       if (p.v < d.min.v) d.min = p;
       byDay.set(k, d);
     }
-    if (!narrow || byDay.size <= 3) {
+    if (hourly) {
+      // the value of every hour (every second one on phones) instead of the daily extremes
+      const every = narrow ? 2 : 1;
+      tl.forEach((p, i) => {
+        if (i % every) return;
+        s += `<text x="${x(p.t).toFixed(1)}" y="${(y(p.v) - 7).toFixed(1)}" text-anchor="middle" font-size="${narrow ? 10 : 11}" font-weight="600" fill="${fcTempColor(p.v)}">${fcInt(p.v)}°</text>`;
+      });
+    } else if (!narrow || byDay.size <= 3) {
       for (const d of byDay.values()) {
         s += `<text x="${x(d.max.t).toFixed(1)}" y="${(y(d.max.v) - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${fcTempColor(d.max.v)}">${fcInt(d.max.v)}°</text>`;
         s += `<text x="${x(d.min.t).toFixed(1)}" y="${(y(d.min.v) + 13).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${fcTempColor(d.min.v)}">${fcInt(d.min.v)}°</text>`;
@@ -327,6 +341,9 @@ function fcMeteogram(box, hours, dev) {
     if (p.v < 0.05) continue;
     // value is the hour ending at t
     s += `<rect x="${(x(p.t) - bw).toFixed(1)}" y="${ry(p.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(P.rain.y + P.rain.h - ry(p.v)).toFixed(1)}" rx="1" fill="${FC_COLORS.rain}" opacity=".85"/>`;
+    if (hourly && !narrow) {
+      s += `<text x="${(x(p.t) - bw / 2).toFixed(1)}" y="${Math.max(P.rain.y + 9, ry(p.v) - 3).toFixed(1)}" text-anchor="middle" font-size="10" fill="${FC_COLORS.rain}">${fmtValue(p.v, 1)}</text>`;
+    }
   }
 
   // wind and gusts

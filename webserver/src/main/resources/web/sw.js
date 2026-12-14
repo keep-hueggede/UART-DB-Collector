@@ -1,10 +1,10 @@
 // bump together with the ?v= of app.js/style.css in index.html
-const CACHE = "uart-db-v18";
+const CACHE = "uart-db-v19";
 const SHELL = [
   "./",
   "index.html",
   "app.js?v=13",
-  "forecast.js?v=2",
+  "forecast.js?v=3",
   "style.css?v=14",
   "manifest.webmanifest",
   "favicon.svg",
