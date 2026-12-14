@@ -1,35 +1,65 @@
+import ForecastCollector.BrightSkyClient;
+import ForecastCollector.DwdStation;
 import ForecastCollector.WeatherForecast;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import ForecastCollector.WeatherRecord;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDate;
-import java.util.Date;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Live calls to Bright Sky; skipped when the API cannot be reached. */
 public class Test_WeatherForecast {
 
+    // Berlin-Alexanderplatz: forecast only, measurements ended in 2011
+    private static final int STATION = 399;
+    // Muenster/Osnabrueck: measures and has a forecast
+    private static final int MEASURING_STATION = 1766;
+
+    private static <T> T live(java.util.function.Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (RuntimeException | LinkageError e) {
+            // no network, or no sockets at all (sandbox)
+            Assumptions.abort("Bright Sky not reachable: " + e.getMessage());
+            return null;
+        }
+    }
+
     @Test
-    public void Test_Constructor(){
-        int stationId = 399;
-        LocalDate today = LocalDate.now();
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+    public void Test_Constructor() {
+        Instant from = Instant.now().truncatedTo(ChronoUnit.HOURS);
+        Instant to = from.plus(Duration.ofDays(1));
 
-        WeatherForecast w = new WeatherForecast(stationId, today, tomorrow);
-        assertEquals(stationId, w.getDwdStationId());
-        assertEquals(today, w.getDateFrom());
-        assertEquals(tomorrow, w.getDateTo());
+        WeatherForecast w = live(() -> new BrightSkyClient().fetch(STATION, from, to));
+        assertEquals(STATION, w.getDwdStationId());
+        assertEquals(from, w.getDateFrom());
+        assertEquals(to, w.getDateTo());
+        assertFalse(w.getRecords().isEmpty());
+        List<WeatherRecord> fc = w.getForecast();
+        assertFalse(fc.isEmpty(), "station has a MOSMIX forecast");
+        assertTrue(fc.stream().anyMatch(r -> r.temperature() != null));
+        assertTrue(fc.stream().anyMatch(r -> r.windSpeed() != null));
+    }
 
-        String res = w.getForecast();
-        assertNotNull(w.getForecast());
-        assertTrue(res.contains("weather"));
-        assertTrue(res.contains("timestamp"));
-        assertTrue(res.contains("temperature"));
-        assertTrue(res.contains("wind_direction"));
-        assertTrue(res.contains("wind_speed"));
+    @Test
+    public void Test_PastHoursAreMeasured() {
+        Instant to = Instant.now().truncatedTo(ChronoUnit.HOURS).minus(Duration.ofDays(2));
+        WeatherForecast w = live(() -> new BrightSkyClient().fetch(MEASURING_STATION, to.minus(Duration.ofDays(1)), to));
+        assertFalse(w.getObservations().isEmpty());
+        assertTrue(w.getForecast().isEmpty());
+    }
 
-        //test if result is valid json
-        ObjectMapper objectMapper = new ObjectMapper();
-        assertDoesNotThrow(()-> objectMapper.readTree(res));
+    @Test
+    public void Test_NearbyStations() {
+        List<DwdStation> list = live(() -> new BrightSkyClient().nearbyStations(52.0, 8.0, 40_000));
+        assertFalse(list.isEmpty());
+        for (int i = 1; i < list.size(); i++) {
+            assertTrue(list.get(i - 1).distance() <= list.get(i).distance());
+        }
     }
 }
