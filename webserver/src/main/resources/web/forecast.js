@@ -352,20 +352,23 @@ function fcMeteogram(box, hours, dev) {
     }
   }
 
-  // rain bars
+  // rain bars: each value is the hour ending at its time, clipped to the plot
   const rain = pts("RAIN");
-  const rMax = Math.max(1, ...rain.map(p => p.v));
+  const rPeak = Math.max(0, ...rain.map(p => p.v));
+  const rMax = Math.max(1, Math.ceil(rPeak * (hourly && !narrow ? 1.3 : 1) * 2) / 2);   // room for the value labels
   const ry = v => P.rain.y + P.rain.h - v / rMax * P.rain.h;
-  const bw = Math.max(1, (W - L - R) / hours.length - 1);
+  const step = x(t0 + hourMs) - x(t0);
+  const gap = Math.min(3, step * 0.2);
   s += `<line x1="${L}" x2="${W - R}" y1="${P.rain.y + P.rain.h}" y2="${P.rain.y + P.rain.h}" stroke="var(--border)"/>`;
   s += `<text x="${L - 5}" y="${P.rain.y + 9}" text-anchor="end" font-size="11" fill="var(--text-muted)">${fmtValue(rMax, 1)}</text>`;
   s += `<text x="${L - 5}" y="${P.rain.y + P.rain.h}" text-anchor="end" font-size="11" fill="var(--text-muted)">mm</text>`;
   for (const p of rain) {
     if (p.v < 0.05) continue;
-    // value is the hour ending at t
-    s += `<rect x="${(x(p.t) - bw).toFixed(1)}" y="${ry(p.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(P.rain.y + P.rain.h - ry(p.v)).toFixed(1)}" rx="1" fill="${FC_COLORS.rain}" opacity=".85"/>`;
+    const xa = Math.max(L, x(p.t) - step + gap / 2), xb = Math.min(W - R, x(p.t) - gap / 2);
+    if (xb - xa < 0.5) continue;
+    s += `<rect x="${xa.toFixed(1)}" y="${ry(p.v).toFixed(1)}" width="${(xb - xa).toFixed(1)}" height="${(P.rain.y + P.rain.h - ry(p.v)).toFixed(1)}" rx="1" fill="${FC_COLORS.rain}" opacity=".85"/>`;
     if (hourly && !narrow) {
-      s += `<text x="${(x(p.t) - bw / 2).toFixed(1)}" y="${Math.max(P.rain.y + 9, ry(p.v) - 3).toFixed(1)}" text-anchor="middle" font-size="10" fill="${FC_COLORS.rain}">${fmtValue(p.v, 1)}</text>`;
+      s += `<text x="${((xa + xb) / 2).toFixed(1)}" y="${(ry(p.v) - 3).toFixed(1)}" text-anchor="middle" font-size="10" fill="${FC_COLORS.rain}">${fmtValue(p.v, 1)}</text>`;
     }
   }
 
