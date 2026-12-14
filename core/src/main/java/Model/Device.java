@@ -31,6 +31,21 @@ public class Device {
     @Column(name = "Location")
     private String location;
 
+    @Column(name = "LocationLat")
+    private String locationLat;
+
+    @Column(name = "LocationLon")
+    private String locationLon;
+
+    @Column(name = "DWDStationId1")
+    private Integer dwdStationId1;
+
+    @Column(name = "DWDStationId2")
+    private Integer dwdStationId2;
+
+    @Column(name = "DWDStationId3")
+    private Integer dwdStationId3;
+
     @Column(name = "Online")
     private boolean online;
 
