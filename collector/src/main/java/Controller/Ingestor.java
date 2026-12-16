@@ -50,6 +50,43 @@ public final class Ingestor {
         this.identity = identity;
     }
 
+    /** Whether an admin asked for a firmware check that has not run yet (false while offline). */
+    public boolean firmwareCheckRequested() {
+        if (collectorId == null || !healthy) return false;
+        try {
+            Collector c = mapper.get(Collector.class, collectorId);
+            return c != null && c.firmwareCheckPending();
+        } catch (RuntimeException ex) {
+            return false;
+        } finally {
+            try {
+                mapper.clear();
+            } catch (RuntimeException ignored) {
+                // no session while disconnected
+            }
+        }
+    }
+
+    /** Stores the outcome of a firmware check that started at the given time. */
+    public void firmwareChecked(Date startedAt, String status) {
+        if (collectorId == null || !healthy) return;
+        try {
+            Collector c = mapper.get(Collector.class, collectorId);
+            if (c == null) return;
+            c.setFirmwareCheckedAt(startedAt);
+            c.setFirmwareStatus(status.length() > 160 ? status.substring(0, 160) : status);
+            mapper.merge(c);
+        } catch (RuntimeException ex) {
+            System.err.println("Firmware: Status nicht gespeichert: " + ex.getMessage());
+        } finally {
+            try {
+                mapper.clear();
+            } catch (RuntimeException ignored) {
+                // no session while disconnected
+            }
+        }
+    }
+
     /** Registers this collector or refreshes its row (version, receiver firmware, last seen). */
     public void heartbeat() {
         if (identity == null || !healthy) return;

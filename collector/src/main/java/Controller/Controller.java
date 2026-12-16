@@ -40,6 +40,7 @@ public class Controller implements IObserverListener {
         return t;
     });
     private FirmwareUpdater firmware;
+    private final java.util.concurrent.atomic.AtomicBoolean firmwareBusy = new java.util.concurrent.atomic.AtomicBoolean();
 
     public Controller(Properties prop) {
         try {
@@ -152,6 +153,7 @@ public class Controller implements IObserverListener {
                 this.ingestor.heartbeat();
                 this.lastHeartbeat = System.currentTimeMillis();
             }
+
         } catch (RuntimeException ex) {
             System.err.println("Puffer: Fehler beim Nachtragen: " + ex.getMessage());
         }
@@ -204,16 +206,46 @@ public class Controller implements IObserverListener {
         }
     }
 
+    // "check now" from the web app, looked up with every incoming report
+    private void pickUpFirmwareRequest() {
+        if (this.firmware != null && !this.firmwareBusy.get() && this.ingestor.firmwareCheckRequested()) {
+            System.out.println("Firmware: Pruefung aus der Web-App angefordert");
+            this.firmwareWorker.execute(this::checkFirmware);
+        }
+    }
+
     private void checkFirmware() {
+        if (!this.firmwareBusy.compareAndSet(false, true)) return;
+        Date started = new Date();
+        String status;
         try {
             FirmwareUpdater.Result result = this.firmware.check();
             if (result == FirmwareUpdater.Result.RECEIVER_UNAVAILABLE) {
                 System.err.println("Firmware: Empfaenger antwortet nicht (Firmware ohne Update-Funktion?)");
             }
+            String version = this.firmware.releaseVersion();
+            status = result.name() + (version != null && result != FirmwareUpdater.Result.NO_RELEASE ? " " + version : "");
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
+            this.firmwareBusy.set(false);
+            return;
         } catch (Exception ex) {
             System.err.println("Firmware: Update fehlgeschlagen: " + ex.getMessage());
+            status = "ERROR " + ex.getMessage();
+        }
+        // the database belongs to the worker thread; stay busy until the result is stored
+        String outcome = status;
+        try {
+            this.worker.execute(() -> {
+                try {
+                    this.ingestor.heartbeat();
+                    this.ingestor.firmwareChecked(started, outcome);
+                } finally {
+                    this.firmwareBusy.set(false);
+                }
+            });
+        } catch (RuntimeException ex) {
+            this.firmwareBusy.set(false);   // worker already shut down
         }
     }
 
@@ -230,6 +262,9 @@ public class Controller implements IObserverListener {
             this.firmwareWorker.schedule(this::checkFirmware, 30, TimeUnit.SECONDS);
         }
         long receivedAt = System.currentTimeMillis();
-        this.worker.execute(() -> this.ingestor.ingest(answer, receivedAt));
+        this.worker.execute(() -> {
+            this.ingestor.ingest(answer, receivedAt);
+            pickUpFirmwareRequest();
+        });
     }
 }

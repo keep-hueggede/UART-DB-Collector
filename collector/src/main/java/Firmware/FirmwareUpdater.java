@@ -55,6 +55,8 @@ public class FirmwareUpdater {
     private final BlockingQueue<JsonNode> replies = new LinkedBlockingQueue<>();
     // sensor firmware the receiver holds, as last reported (null = unknown)
     private volatile String receiverFirmware;
+    // newest release seen by the last check (null = none yet)
+    private volatile String releaseVersion;
 
     public FirmwareUpdater(Properties p, Link link) {
         this.link = link;
@@ -68,6 +70,10 @@ public class FirmwareUpdater {
 
     public String receiverFirmware() {
         return receiverFirmware;
+    }
+
+    public String releaseVersion() {
+        return releaseVersion;
     }
 
     public static boolean enabled(Properties p) {
@@ -92,6 +98,7 @@ public class FirmwareUpdater {
     public synchronized Result check() throws IOException, InterruptedException {
         Release release = latestRelease();
         if (release == null) return Result.NO_RELEASE;
+        releaseVersion = release.version;
         byte[] image = image(release);
         String sha = sha256(image);
 

@@ -85,6 +85,30 @@ public class Test_Ingestor {
     }
 
     @Test
+    public void firmwareCheckRequestFromTheWebApp() {
+        ingestor.identify(new Ingestor.Identity("pi-garten", "1.6.0", "/dev/c6", new java.util.Date(T_A), () -> null));
+        assertFalse(ingestor.firmwareCheckRequested(), "not registered yet");
+        ingestor.heartbeat();
+        assertFalse(ingestor.firmwareCheckRequested());
+
+        // the web server sets the request time
+        Model.Collector c = mapper.findByName(Model.Collector.class, "pi-garten");
+        c.setFirmwareRequestedAt(new java.util.Date(T_A + 10_000));
+        mapper.merge(c);
+        mapper.clear();
+        assertTrue(ingestor.firmwareCheckRequested());
+
+        // a check that started before the request does not cover it
+        ingestor.firmwareChecked(new java.util.Date(T_A + 5_000), "UP_TO_DATE 1.4.0");
+        assertTrue(ingestor.firmwareCheckRequested());
+
+        ingestor.firmwareChecked(new java.util.Date(T_A + 20_000), "UPLOADED 1.5.0");
+        assertFalse(ingestor.firmwareCheckRequested());
+        c = mapper.findByName(Model.Collector.class, "pi-garten");
+        assertEquals("UPLOADED 1.5.0", c.getFirmwareStatus());
+    }
+
+    @Test
     public void remembersReportedFirmware() {
         ingestor.ingest("{\"src\":\"1051dbfffe60b875\",\"temp\":20.5,\"fw\":\"1.2.0\"}", T_A);
         assertEquals("1.2.0", mapper.findByHardwareId(Device.class, "1051dbfffe60b875").getFirmware());
