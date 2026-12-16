@@ -43,6 +43,10 @@ public class NetworkRepository {
                 m.put("version", c.getVersion());
                 m.put("sensorFirmware", c.getSensorFirmware());
                 m.put("uartPort", c.getUartPort());
+                m.put("firmwareRequestedAt", Ownership.toMillis(c.getFirmwareRequestedAt()));
+                m.put("firmwareCheckedAt", Ownership.toMillis(c.getFirmwareCheckedAt()));
+                m.put("firmwareStatus", c.getFirmwareStatus());
+                m.put("firmwarePending", c.firmwareCheckPending());
                 m.put("startedAt", Ownership.toMillis(c.getStartedAt()));
                 m.put("lastSeen", Ownership.toMillis(c.getLastSeen()));
                 m.put("online", recent(c.getLastSeen(), now, COLLECTOR_ONLINE_MS));
@@ -53,6 +57,16 @@ public class NetworkRepository {
             out.put("collectors", outCollectors);
             out.put("unassigned", unassigned);
             return out;
+        });
+    }
+
+    /** Asks the collector to check the sensor firmware now; false if it does not exist. */
+    public boolean requestFirmwareCheck(int collectorId, Date at) {
+        return mapper.writeInSession(session -> {
+            Collector c = session.get(Collector.class, collectorId);
+            if (c == null) return false;
+            c.setFirmwareRequestedAt(at);
+            return true;
         });
     }
 

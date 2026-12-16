@@ -115,4 +115,22 @@ public class Test_Repositories {
         assertEquals(DeviceRepository.RenameResult.OK, devices.rename(new Viewer(admin, true), d2, "x"));
         assertEquals(DeviceRepository.RenameResult.NAME_TAKEN, devices.rename(new Viewer(admin, true), d1, "x"));
     }
+
+    @Test
+    public void firmwareCheckRequestShowsAsPending() {
+        mapper.executeHQL("DELETE FROM Collector");
+        Model.Collector c = new Model.Collector("pi-test");
+        mapper.persist(c);
+        int id = c.getId();
+        mapper.clear();
+
+        assertFalse(repos.network().requestFirmwareCheck(id + 1000, new java.util.Date()));
+        assertTrue(repos.network().requestFirmwareCheck(id, new java.util.Date()));
+
+        @SuppressWarnings("unchecked")
+        List<java.util.Map<String, Object>> collectors =
+                (List<java.util.Map<String, Object>>) repos.network().map(System.currentTimeMillis()).get("collectors");
+        assertEquals(Boolean.TRUE, collectors.get(0).get("firmwarePending"));
+        assertNotNull(collectors.get(0).get("firmwareRequestedAt"));
+    }
 }
