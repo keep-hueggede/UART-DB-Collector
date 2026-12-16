@@ -768,6 +768,7 @@ dialog { max-height: 90dvh; overflow-y: auto; }
 }
 .net-version.warn { background: rgba(210, 153, 34, .15); color: var(--warn); }
 .net-version.unknown { background: var(--bg-elevated); color: var(--text-muted); }
+.net-fw-btn { margin-top: 8px; width: 100%; }
 
 /* ------------------------------------------------------------ forecast */
 

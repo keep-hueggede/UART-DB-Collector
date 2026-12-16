@@ -363,6 +363,7 @@ Login-Flow selbst.
 | `PUT /api/admin/users/{id}/devices/{deviceId}` | Admin | Device zuweisen |
 | `DELETE /api/admin/users/{id}/devices/{deviceId}` | Admin | Zuweisung entfernen |
 | `GET /api/admin/network` | Admin | Netzwerk-Karte: Web-Server-Version, Collectoren (Version, Sensor-Firmware des Empfaengers, online) und ihre Sensoren (Firmware, zuletzt gesehen) |
+| `POST /api/admin/collectors/{id}/firmware` | Admin | Collector prüft bei der nächsten Sensor-Meldung sofort auf neue Sensor-Firmware (Button „Firmware jetzt verteilen“) |
 | `GET /api/admin/settings` | Admin | Google-Client (ohne Schluessel), Sitzungsdauer, SMTP (ohne Passwort) |
 | `PUT /api/admin/settings` | Admin | `googleClientId`, `googleClientSecret` (leer = unveraendert), `googleRedirectUri`, `sessionTtlDays` (1-365), `mailHost`, `mailPort` (0 = Standard), `mailSecurity` (`SSL`\|`STARTTLS`\|`NONE`), `mailUser`, `mailPassword` (leer = unveraendert), `mailFrom` |
 | `POST /api/admin/settings/test-mail` | Admin | Testmail an das eigene Konto; 409 nicht eingerichtet, 502 mit SMTP-Fehler |
@@ -441,6 +442,10 @@ GitHub-Release (ESP12-BME) --HTTPS--> Pi --UART--> ESP32-C6 (Flash-Puffer) --Thr
    startet neu.
 4. Die neue Firmware gilt erst nach der ersten quittierten Messung als gut;
    sonst schaltet der Bootloader beim naechsten Start auf die alte zurueck.
+
+Ohne zu warten: In der Web-App unter Admin → Netzwerk "Firmware jetzt verteilen"
+am Collector klicken. Der Collector prueft dann bei der naechsten Sensor-Meldung
+und zeigt das Ergebnis auf seiner Karte.
 
 Die gemeldete Version steht in der Web-App auf der Geraetekarte
 ("Firmware 1.2.0"). Lokal gebaute Firmware meldet `dev` und wird nie ersetzt.

@@ -701,6 +701,44 @@ function sensorNode(d, offered) {
     label, state, d.online);
 }
 
+const FW_STATUS = {
+  UP_TO_DATE: v => `aktuell (${v})`,
+  UPLOADED: v => `${v} an Empfänger übertragen`,
+  NO_RELEASE: () => "kein Release gefunden",
+  RECEIVER_UNAVAILABLE: () => "Empfänger antwortet nicht",
+  ERROR: msg => "Fehler: " + msg,
+};
+
+function firmwareStatusText(c) {
+  if (c.firmwarePending) return "Firmware-Prüfung läuft…";
+  if (!c.firmwareStatus) return "";
+  const [code, ...rest] = c.firmwareStatus.split(" ");
+  const text = (FW_STATUS[code] || (() => c.firmwareStatus))(rest.join(" "));
+  return "Firmware " + text + (c.firmwareCheckedAt ? " · " + fmtTime(c.firmwareCheckedAt, true) : "");
+}
+
+// "check now": the collector picks the request up with the next sensor report
+function firmwareButton(c) {
+  const btn = el("button", "small-btn net-fw-btn", c.firmwarePending ? "Angefordert…" : "Firmware jetzt verteilen");
+  btn.type = "button";
+  btn.disabled = c.firmwarePending || !c.online;
+  if (!c.online) btn.title = "Collector ist offline";
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      await api(`/api/admin/collectors/${c.id}/firmware`, { method: "POST", body: "{}" });
+      toast("Angefordert – der Collector prüft bei der nächsten Sensor-Meldung");
+      loadAdminNetwork();
+    } catch (err) {
+      if (!(err instanceof AuthRequired)) toast("Anfordern fehlgeschlagen: " + err.message, true);
+      btn.disabled = false;
+    }
+  });
+  return btn;
+}
+
+let netPollTimer = null;
+
 async function loadAdminNetwork() {
   const net = await api("/api/admin/network");
   const server = net.server;
@@ -708,9 +746,21 @@ async function loadAdminNetwork() {
     const state = c.version === server.version ? "ok" : "warn";
     const lines = [c.online ? "online" : "offline seit " + fmtTime(c.lastSeen, true)];
     if (c.sensorFirmware) lines.push("Empfänger: Sensor-FW " + c.sensorFirmware);
-    return netItem(netNode("collector", c.name, lines, c.version, state, c.online),
-      c.devices.map(d => netItem(sensorNode(d, c.sensorFirmware))));
+    const fw = firmwareStatusText(c);
+    if (fw) lines.push(fw);
+    const node = netNode("collector", c.name, lines, c.version, state, c.online);
+    node.appendChild(firmwareButton(c));
+    return netItem(node, c.devices.map(d => netItem(sensorNode(d, c.sensorFirmware))));
   });
+  // follow a running check (uploads to the receiver take a few minutes)
+  clearTimeout(netPollTimer);
+  if (net.collectors.some(c => c.firmwarePending)) {
+    netPollTimer = setTimeout(() => {
+      if (!$("admin-network").classList.contains("hidden") && !$("view-admin").classList.contains("hidden")) {
+        loadAdminNetwork().catch(() => {});
+      }
+    }, 10000);
+  }
   if (net.unassigned.length) {
     const node = netNode("collector", "Ohne Zuordnung", ["Sensoren vor der Netzwerk-Karte"], "", "unknown", false);
     collectors.push(netItem(node, net.unassigned.map(d => netItem(sensorNode(d, null)))));
