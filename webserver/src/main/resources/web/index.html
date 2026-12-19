@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <header class="topbar">
@@ -64,6 +64,9 @@
         </div>
         <button id="btn-calibrate" class="icon-btn detail-calibrate admin-only" aria-label="Korrekturwerte" title="Korrekturwerte">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        </button>
+        <button id="btn-delete-sensor" class="icon-btn detail-delete admin-only" aria-label="Sensor löschen" title="Sensor löschen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
         </button>
       </div>
       <div class="detail-value">
@@ -294,8 +297,21 @@
     </form>
   </dialog>
 
+  <dialog id="delete-sensor-dialog">
+    <form method="dialog" id="delete-sensor-form">
+      <h2>Sensor löschen</h2>
+      <p id="delete-sensor-text"></p>
+      <p class="hint">Das lässt sich nicht rückgängig machen. Sendet das Gerät diesen Wert weiter,
+        legt der Collector den Sensor bei der nächsten Meldung neu an.</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
+        <button value="delete" class="danger">Endgültig löschen</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast hidden"></div>
   <script src="forecast.js?v=5"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
