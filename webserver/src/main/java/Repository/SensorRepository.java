@@ -1,6 +1,7 @@
 package Repository;
 
 import Model.Sensor;
+import Model.Setting;
 import ORMUtil.ORMapper;
 
 import java.util.ArrayList;
@@ -35,6 +36,40 @@ public class SensorRepository {
             if (s == null) return false;
             s.setCalibration(factor, offset);
             return true;
+        });
+    }
+
+    /** Sensor with its total number of measurements (admin view), or null when unknown. */
+    public Map<String, Object> deletionPreview(int sensorId) {
+        return mapper.readInSession(session -> {
+            Sensor s = session.get(Sensor.class, sensorId);
+            if (s == null) return null;
+            Map<String, Object> out = Ownership.sensorMap(s);
+            out.put("measurementCount", session.createQuery(
+                    "SELECT COUNT(m) FROM Measurement m WHERE m.sensor.id = :id", Long.class)
+                    .setParameter("id", sensorId).getSingleResult());
+            return out;
+        });
+    }
+
+    /**
+     * Deletes the sensor with all its measurements; returns the number of deleted
+     * measurements, or -1 when the sensor does not exist. If the device keeps sending
+     * this value, the collector creates the sensor again.
+     */
+    public long deleteWithData(int sensorId) {
+        return mapper.writeInSession(session -> {
+            Sensor s = session.get(Sensor.class, sensorId);
+            if (s == null) return -1L;
+            long deleted = session.createMutationQuery("DELETE FROM Measurement m WHERE m.sensor.id = :id")
+                    .setParameter("id", sensorId).executeUpdate();
+            // battery notice marker of BatteryWatcher
+            Setting notice = session.get(Setting.class, "battery.notified." + sensorId);
+            if (notice != null) session.remove(notice);
+            s.getMeasurements().clear();
+            if (s.getDevice() != null) s.getDevice().getSensors().remove(s);
+            session.remove(s);
+            return deleted;
         });
     }
 

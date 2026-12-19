@@ -30,7 +30,7 @@ public class Test_Repositories {
     public void setUp() {
         mapper = new ORMapper("localhost", 3306, "repotest", "sa", "", "h2", DatabaseSetup.ENTITIES);
         mapper.connect();
-        for (String e : List.of("UserDevice", "Measurement", "Sensor", "Device", "UserAccount")) {
+        for (String e : List.of("UserDevice", "Measurement", "Sensor", "Device", "UserAccount", "Setting")) {
             mapper.executeHQL("DELETE FROM " + e);
         }
         repos = Repositories.of(mapper);
@@ -132,5 +132,30 @@ public class Test_Repositories {
                 (List<java.util.Map<String, Object>>) repos.network().map(System.currentTimeMillis()).get("collectors");
         assertEquals(Boolean.TRUE, collectors.get(0).get("firmwarePending"));
         assertNotNull(collectors.get(0).get("firmwareRequestedAt"));
+    }
+
+    @Test
+    public void deletingASensorRemovesItsMeasurementsOnly() {
+        Device d = mapper.readInSession(se -> se.get(Device.class, d1));
+        Sensor keep = new Sensor(d, Sensor.SensorType.HUMIDITY, "keep");
+        mapper.persist(keep);
+        mapper.clear();
+        int temp = repos.sensors().listVisible(new Viewer(admin, true)).stream()
+                .filter(m -> "t".equals(m.get("name"))).map(m -> (Integer) m.get("id")).findFirst().orElseThrow();
+        mapper.writeInSession(se -> {
+            Sensor t = se.get(Sensor.class, temp);
+            Sensor k = se.get(Sensor.class, keep.getId());
+            for (int i = 0; i < 3; i++) se.persist(new Model.Measurement(t, 20.0 + i, new java.util.Date()));
+            se.persist(new Model.Measurement(k, 50.0, new java.util.Date()));
+            se.persist(new Model.Setting("battery.notified." + temp, "1"));
+            return null;
+        });
+
+        assertEquals(3L, repos.sensors().deletionPreview(temp).get("measurementCount"));
+        assertEquals(3L, repos.sensors().deleteWithData(temp));
+        assertNull(repos.sensors().deletionPreview(temp));
+        assertEquals(-1L, repos.sensors().deleteWithData(temp));
+        assertNull(mapper.readInSession(se -> se.get(Model.Setting.class, "battery.notified." + temp)));
+        assertEquals(1L, repos.sensors().deletionPreview(keep.getId()).get("measurementCount"));
     }
 }
