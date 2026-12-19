@@ -187,6 +187,13 @@ public class WebServerTest {
         return http.send(rb.DELETE().build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> deleteJson(String path, String token) throws Exception {
+        var rb = HttpRequest.newBuilder(URI.create(this.base + path)).header("Content-Type", "application/json");
+        if (token != null) rb.header("Authorization", "Bearer " + token);
+        return http.send(rb.method("DELETE", HttpRequest.BodyPublishers.ofString("{}")).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> put(String path, String token, String contentType, String body)
             throws Exception {
         var rb = HttpRequest.newBuilder(URI.create(this.base + path))
@@ -647,5 +654,26 @@ public class WebServerTest {
     public void pathTraversalIsBlocked() throws Exception {
         assertEquals(404, get("/../../pom.xml", null).statusCode());
         assertEquals(404, get("/%2e%2e/pom.xml", null).statusCode());
+    }
+
+    @Test
+    public void adminDeletesSensorWithAllMeasurements() throws Exception {
+        int temp = sensorIdByType("wetter1", "TEMPERATURE");
+        String path = "/api/admin/sensors/" + temp;
+        HttpResponse<String> preview = get(path, adminToken);
+        assertEquals(200, preview.statusCode());
+        assertEquals(3, json.readTree(preview.body()).get("measurementCount").asInt());
+
+        assertEquals(403, get(path, aliceToken).statusCode());
+        assertEquals(403, deleteJson(path, aliceToken).statusCode());
+        assertEquals(401, deleteJson(path, null).statusCode());
+        assertEquals(415, delete(path, adminToken).statusCode());
+        assertEquals(404, deleteJson("/api/admin/sensors/999999", adminToken).statusCode());
+
+        HttpResponse<String> res = deleteJson(path, adminToken);
+        assertEquals(200, res.statusCode());
+        assertEquals(3, json.readTree(res.body()).get("deletedMeasurements").asInt());
+        assertEquals(404, get(path, adminToken).statusCode());
+        assertFalse(get("/api/sensors", aliceToken).body().contains("\"id\":" + temp + ","));
     }
 }
