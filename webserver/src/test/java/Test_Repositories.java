@@ -158,4 +158,30 @@ public class Test_Repositories {
         assertNull(mapper.readInSession(se -> se.get(Model.Setting.class, "battery.notified." + temp)));
         assertEquals(1L, repos.sensors().deletionPreview(keep.getId()).get("measurementCount"));
     }
+
+    @Test
+    public void deletingADeviceRemovesEverythingOfItOnly() {
+        assertEquals(DeviceRepository.AssignResult.OK, devices.assign(user, d1));
+        mapper.writeInSession(se -> {
+            Device d = se.get(Device.class, d1);
+            Sensor t = d.getSensors().get(0);
+            for (int i = 0; i < 2; i++) se.persist(new Model.Measurement(t, 20.0 + i, new java.util.Date()));
+            se.persist(new Model.Setting("battery.notified." + t.getId(), "1"));
+            Sensor h = se.get(Device.class, d2).getSensors().get(0);
+            se.persist(new Model.Measurement(h, 50.0, new java.util.Date()));
+            return null;
+        });
+
+        Map<String, Object> preview = devices.deletionPreview(d1);
+        assertEquals(1, preview.get("sensorCount"));
+        assertEquals(2L, preview.get("measurementCount"));
+        assertEquals(2L, devices.deleteWithData(d1));
+        assertNull(devices.deletionPreview(d1));
+        assertEquals(-1L, devices.deleteWithData(d1));
+        assertEquals(0L, devices.countAssigned(user));
+        assertEquals(1L, devices.count());
+        assertEquals(1L, devices.deletionPreview(d2).get("measurementCount"));
+        assertEquals(0L, (long) mapper.readInSession(se -> se.createQuery(
+                "SELECT COUNT(s) FROM Setting s", Long.class).getSingleResult()));
+    }
 }

@@ -1,6 +1,8 @@
 package Repository;
 
 import Model.Device;
+import Model.Sensor;
+import Model.Setting;
 import Model.UserAccount;
 import Model.UserDevice;
 import ORMUtil.ORMapper;
@@ -106,6 +108,52 @@ public class DeviceRepository {
             return links.size();
         });
         return removed > 0;
+    }
+
+    /** Device with its number of sensors and measurements (admin view), or null when unknown. */
+    public Map<String, Object> deletionPreview(int deviceId) {
+        return mapper.readInSession(session -> {
+            Device d = session.get(Device.class, deviceId);
+            if (d == null) return null;
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("id", d.getId());
+            out.put("name", d.getName());
+            out.put("hardwareId", d.getHardwareId());
+            out.put("sensorCount", d.getSensors().size());
+            out.put("measurementCount", session.createQuery(
+                    "SELECT COUNT(m) FROM Measurement m WHERE m.sensor.device.id = :id", Long.class)
+                    .setParameter("id", deviceId).getSingleResult());
+            return out;
+        });
+    }
+
+    /**
+     * Deletes the device with its sensors, actuators, measurements and user links;
+     * returns the number of deleted measurements, or -1 when the device does not exist.
+     * If the device keeps sending, the collector creates it again.
+     */
+    public long deleteWithData(int deviceId) {
+        return mapper.writeInSession(session -> {
+            Device d = session.get(Device.class, deviceId);
+            if (d == null) return -1L;
+            List<Integer> sensorIds = new ArrayList<>();
+            for (Sensor s : d.getSensors()) sensorIds.add(s.getId());
+            long deleted = 0;
+            if (!sensorIds.isEmpty()) {
+                deleted = session.createMutationQuery("DELETE FROM Measurement m WHERE m.sensor.id IN (:ids)")
+                        .setParameterList("ids", sensorIds).executeUpdate();
+                for (int id : sensorIds) {
+                    // battery notice markers of BatteryWatcher
+                    Setting notice = session.get(Setting.class, "battery.notified." + id);
+                    if (notice != null) session.remove(notice);
+                }
+            }
+            session.createMutationQuery("DELETE FROM UserDevice ud WHERE ud.device.id = :id")
+                    .setParameter("id", deviceId).executeUpdate();
+            for (Sensor s : d.getSensors()) s.getMeasurements().clear();
+            session.remove(d);
+            return deleted;
+        });
     }
 
     /** Sets the display name; devices the viewer may not see answer like missing ones. */
