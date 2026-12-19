@@ -73,6 +73,8 @@ public class WebServer {
                 .admin("PUT", "/api/sensors/{id}/calibration", new SetCalibrationHandler(repos))
                 .admin("GET", "/api/admin/sensors/{id}", new DeleteSensorHandler(repos))
                 .admin("DELETE", "/api/admin/sensors/{id}", new DeleteSensorHandler(repos))
+                .admin("GET", "/api/admin/devices/{id}", new DeleteDeviceHandler(repos))
+                .admin("DELETE", "/api/admin/devices/{id}", new DeleteDeviceHandler(repos))
                 .admin("GET", "/api/admin/users", new AdminUsersHandler(repos))
                 .admin("PUT", "/api/admin/users/{id}/role", new SetRoleHandler(repos))
                 .admin("PUT", "/api/admin/users/{id}/devices/{deviceId}", new AssignDeviceHandler(repos))

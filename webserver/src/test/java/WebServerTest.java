@@ -676,4 +676,26 @@ public class WebServerTest {
         assertEquals(404, get(path, adminToken).statusCode());
         assertFalse(get("/api/sensors", aliceToken).body().contains("\"id\":" + temp + ","));
     }
+
+    @Test
+    public void adminDeletesWholeDevice() throws Exception {
+        int dev = deviceId("wetter1", aliceToken);
+        String path = "/api/admin/devices/" + dev;
+        HttpResponse<String> preview = get(path, adminToken);
+        assertEquals(200, preview.statusCode());
+        JsonNode p = json.readTree(preview.body());
+        assertEquals(2, p.get("sensorCount").asInt());
+        assertEquals(4, p.get("measurementCount").asInt());
+
+        assertEquals(403, get(path, aliceToken).statusCode());
+        assertEquals(403, deleteJson(path, aliceToken).statusCode());
+        assertEquals(415, delete(path, adminToken).statusCode());
+        assertEquals(404, deleteJson("/api/admin/devices/999999", adminToken).statusCode());
+
+        HttpResponse<String> res = deleteJson(path, adminToken);
+        assertEquals(200, res.statusCode());
+        assertEquals(4, json.readTree(res.body()).get("deletedMeasurements").asInt());
+        assertFalse(get("/api/devices", aliceToken).body().contains("wetter1"));
+        assertFalse(get("/api/sensors", aliceToken).body().contains("wetter1"));
+    }
 }

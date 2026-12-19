@@ -357,6 +357,8 @@ Login-Flow selbst.
 | `PUT /api/devices/{id}` | Admin | Umbenennen: `{"name":"…"}` (1-40 Zeichen; 409 bei belegtem Namen) |
 | `GET /api/devices/{id}/forecast` | Benutzer | Lokale Vorhersage: DWD-Vorhersage der drei nächsten Stationen, korrigiert auf das Gerät (409 ohne Standort, 502 wenn Bright Sky nicht erreichbar) |
 | `PUT /api/devices/{id}/location` | Admin | Standort: `{"lat":…,"lon":…,"elevation":…}` (Höhe optional); sucht Gelände und DWD-Stationen. `{"lat":null,"lon":null}` entfernt ihn |
+| `GET /api/admin/devices/{id}` | Admin | Device mit Anzahl Sensoren und Messwerte (`sensorCount`, `measurementCount`) |
+| `DELETE /api/admin/devices/{id}` | Admin | Device mit allen Sensoren, Messwerten und Zuweisungen endgültig löschen (Button „Gerät löschen“ im Geräte-Dialog); sendet es weiter, legt der Collector es neu an |
 | `PUT /api/sensors/{id}/calibration` | Admin | Korrekturwerte `{"factor","offset"}` |
 | `GET /api/admin/sensors/{id}` | Admin | Sensor mit Gesamtzahl seiner Messwerte (`measurementCount`) |
 | `DELETE /api/admin/sensors/{id}` | Admin | Sensor mit allen Messwerten endgültig löschen (Button in der Detailansicht); sendet das Gerät den Wert weiter, legt der Collector ihn neu an |
