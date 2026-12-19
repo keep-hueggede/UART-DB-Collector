@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <header class="topbar">
@@ -253,6 +253,7 @@
       <p class="hint">Koordinaten werden an Bright Sky (DWD-Daten) und Open-Meteo (Geländehöhe) gesendet.
         Leere Felder entfernen den Standort. In die Breite kann auch „52.12, 7.65“ eingefügt werden.</p>
       <div class="dialog-actions">
+        <button type="button" id="btn-delete-device" class="danger-link">Gerät löschen</button>
         <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
         <button value="save">Speichern</button>
       </div>
@@ -297,12 +298,12 @@
     </form>
   </dialog>
 
-  <dialog id="delete-sensor-dialog">
-    <form method="dialog" id="delete-sensor-form">
-      <h2>Sensor löschen</h2>
-      <p id="delete-sensor-text"></p>
-      <p class="hint">Das lässt sich nicht rückgängig machen. Sendet das Gerät diesen Wert weiter,
-        legt der Collector den Sensor bei der nächsten Meldung neu an.</p>
+  <dialog id="delete-dialog">
+    <form method="dialog" id="delete-form">
+      <h2 id="delete-title">Löschen</h2>
+      <p id="delete-text"></p>
+      <p class="hint">Das lässt sich nicht rückgängig machen. Sendet das Gerät weiter, legt der Collector
+        die gelöschten Einträge bei der nächsten Meldung neu an.</p>
       <div class="dialog-actions">
         <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
         <button value="delete" class="danger">Endgültig löschen</button>
@@ -312,6 +313,6 @@
 
   <div id="toast" class="toast hidden"></div>
   <script src="forecast.js?v=5"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

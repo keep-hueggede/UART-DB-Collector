@@ -1071,39 +1071,73 @@ $("calibration-form").addEventListener("submit", () => {
   }, 0);
 });
 
-/* -------------------------------------------------------- delete sensor */
+/* ------------------------------------------------------------- deleting */
 
-const delDlg = $("delete-sensor-dialog");
+const delDlg = $("delete-dialog");
+let pendingDelete = null;
+
+// Shows the confirmation; run() is called only after "Endgültig löschen"
+function confirmDelete(title, text, run) {
+  $("delete-title").textContent = title;
+  $("delete-text").textContent = text;
+  pendingDelete = run;
+  delDlg.returnValue = "";
+  delDlg.showModal();
+}
+
+$("delete-form").addEventListener("submit", () => {
+  setTimeout(async () => {
+    const run = pendingDelete;
+    pendingDelete = null;
+    if (!run || delDlg.returnValue !== "delete") return;
+    try {
+      await run();
+    } catch (err) {
+      reportError(err);
+    }
+  }, 0);
+});
+
+const deNum = n => Number(n || 0).toLocaleString("de-DE");
+
+async function afterDelete(msg) {
+  toast(msg);
+  state.currentSensorId = null;
+  location.replace("#"); // the deleted page must not stay in the history
+  await refresh();
+}
 
 $("btn-delete-sensor").addEventListener("click", async () => {
   const id = state.currentSensorId;
   if (id == null) return;
   try {
     const s = await api(`/api/admin/sensors/${id}`);
-    const n = Number(s.measurementCount || 0).toLocaleString("de-DE");
-    $("delete-sensor-text").textContent =
-      `${sensorLabel(s.sensorType)} von „${s.deviceName}“ mit allen ${n} Messwerten endgültig löschen?`;
-    delDlg.returnValue = "";
-    delDlg.showModal();
+    confirmDelete("Sensor löschen",
+      `${sensorLabel(s.sensorType)} von „${s.deviceName}“ mit allen ${deNum(s.measurementCount)} Messwerten endgültig löschen?`,
+      async () => {
+        const r = await api(`/api/admin/sensors/${id}`, { method: "DELETE", body: "{}" });
+        await afterDelete(`Sensor gelöscht (${deNum(r.deletedMeasurements)} Messwerte)`);
+      });
   } catch (err) {
     reportError(err);
   }
 });
 
-$("delete-sensor-form").addEventListener("submit", () => {
-  setTimeout(async () => {
-    const id = state.currentSensorId;
-    if (id == null || delDlg.returnValue !== "delete") return;
-    try {
-      const r = await api(`/api/admin/sensors/${id}`, { method: "DELETE", body: "{}" });
-      toast(`Sensor gelöscht (${Number(r.deletedMeasurements).toLocaleString("de-DE")} Messwerte)`);
-      state.currentSensorId = null;
-      location.replace("#"); // the deleted sensor's page must not stay in the history
-      await refresh();
-    } catch (err) {
-      reportError(err);
-    }
-  }, 0);
+$("btn-delete-device").addEventListener("click", async () => {
+  const d = renameDevice;
+  if (!d) return;
+  renameDlg.close("cancel");
+  try {
+    const p = await api(`/api/admin/devices/${d.id}`);
+    confirmDelete("Gerät löschen",
+      `„${p.name}“ mit ${deNum(p.sensorCount)} Sensoren und allen ${deNum(p.measurementCount)} Messwerten endgültig löschen?`,
+      async () => {
+        const r = await api(`/api/admin/devices/${d.id}`, { method: "DELETE", body: "{}" });
+        await afterDelete(`Gerät gelöscht (${deNum(r.deletedMeasurements)} Messwerte)`);
+      });
+  } catch (err) {
+    reportError(err);
+  }
 });
 
 /* -------------------------------------------------------- refresh loop */

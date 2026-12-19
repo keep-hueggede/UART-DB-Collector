@@ -250,6 +250,7 @@ main { padding: 16px; max-width: 960px; margin: 0 auto; }
 .detail-head > div { min-width: 0; }
 .detail-calibrate { margin-left: auto; flex: none; }
 .detail-delete { flex: none; color: var(--danger); }
+.dialog-actions .danger-link { margin-right: auto; background: transparent; border: none; color: var(--danger); padding-left: 0; }
 .dialog-actions button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 
 .detail-value { margin: 18px 2px 14px; font-size: 44px; font-weight: 700; letter-spacing: -1px; }
