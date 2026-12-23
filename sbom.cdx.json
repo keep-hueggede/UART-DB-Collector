@@ -4,7 +4,7 @@
   "serialNumber" : "urn:uuid:f25431b0-45da-3cd8-9ab2-141dc86d855f",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-11-03T10:50:41Z",
+    "timestamp" : "2026-12-23T07:28:36Z",
     "lifecycles" : [
       {
         "phase" : "build"
@@ -1322,129 +1322,68 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/com.mysql/mysql-connector-j@8.1.0?type=jar",
-      "publisher" : "Oracle Corporation",
-      "group" : "com.mysql",
-      "name" : "mysql-connector-j",
-      "version" : "8.1.0",
-      "description" : "JDBC Type 4 driver for MySQL.",
+      "bom-ref" : "pkg:maven/org.mariadb.jdbc/mariadb-java-client@3.5.3?type=jar",
+      "publisher" : "mariadb.com",
+      "group" : "org.mariadb.jdbc",
+      "name" : "mariadb-java-client",
+      "version" : "3.5.3",
+      "description" : "JDBC driver for MariaDB and MySQL",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "e84fdafa40e6625878f79efc7339d93b"
+          "content" : "e7edfb32b36fb272e0f348b7406d083e"
         },
         {
           "alg" : "SHA-1",
-          "content" : "3f78d2963935f44a61edb3961a591cdc392c8941"
+          "content" : "7dd98de674679356a2eeada875a383f553e09b54"
         },
         {
           "alg" : "SHA-256",
-          "content" : "e2e657e9c5ebe06a73485c9739ebd8a18e7bebb852a58d0da287da850beca1c7"
+          "content" : "85c4ba2f221d0dfd439c26affbb294f784960763544263c65aba9c2c76858706"
         },
         {
           "alg" : "SHA-512",
-          "content" : "f6f3ca5a03c7221bbe3d5d7dadafbdd77f9b1ec0e9697bbd480b41bfbc3e655131a3dfb1dcbf140c9430ee3723eaafe5039b8dd71eccd7c596ad2a2fb1355585"
+          "content" : "109cecf7dc4df0ac59c5e958f82ab4b7334e4dbbdb563a4f01f4242b629f7e6b884540db88a9a06cd971a8cfe4148add3b60c94142b8f3e31c23ab10b75e4744"
         },
         {
           "alg" : "SHA-384",
-          "content" : "6da9ae430a87c8b76674ba475a7a040078e0707ae0071e5968a84d463c5bd29f87ce8094bfc54d4840ad29c685b7a03f"
+          "content" : "e32623d548fa1c2cd82504866a08d8fb0bad674a9915ddbedb7a18c59f63339e7b2d71eca68be0538c4d2b16f81d6f43"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "27be4dea593dc7f3b5f4beb653f5f986ca581cac6ad117deb1835e5be2c92175736da4df6329b2cb4889d5e8ef9abea3"
+          "content" : "25a7785567b70df4cc4eeda7b19d810e52a7785a71fde01745f9e49e48c819c4b93e4f2786a61461f1914b26793c40b3"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "ccce73cd786e958f369bfc8f631e6830982512211e8c4c6f3b756d4f0d184b80"
+          "content" : "6f3c309880cbbbb0dde84bb283c6d6b0cade6b9c218dc962cac7a94650762f2c"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "5f6e73d005f623cc21e0a7ac0e2d53575f8e2e468cc3deb59ef579d77766f178045c3cb66c27ed535e2f185ebea0deb566bcf2d270c8ce6e3f66087b4e35aeec"
+          "content" : "7a68558b4c71721314a670d4b6691604d460a17940c2e1708f46fdd04c0c195a5a66ef625659a25ea0c1d54b763898e53fb8cc232b4bcd70f54e16a0ae7bb623"
         }
       ],
       "licenses" : [
         {
           "license" : {
-            "name" : "The GNU General Public License, v2 with Universal FOSS Exception, v1.0"
+            "id" : "LGPL-2.1-or-later",
+            "url" : "https://www.gnu.org/licenses/old-licenses/lgpl-2.1-standalone.html"
           }
         }
       ],
-      "purl" : "pkg:maven/com.mysql/mysql-connector-j@8.1.0?type=jar",
+      "purl" : "pkg:maven/org.mariadb.jdbc/mariadb-java-client@3.5.3?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
-          "url" : "http://dev.mysql.com/doc/connector-j/en/"
+          "url" : "https://mariadb.com/kb/en/mariadb/about-mariadb-connector-j/"
+        },
+        {
+          "type" : "issue-tracker",
+          "url" : "https://mariadb.atlassian.net/browse/CONJ"
         },
         {
           "type" : "vcs",
-          "url" : "https://github.com/mysql/mysql-connector-j"
-        }
-      ]
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/com.google.protobuf/protobuf-java@3.21.9?type=jar",
-      "group" : "com.google.protobuf",
-      "name" : "protobuf-java",
-      "version" : "3.21.9",
-      "description" : "Core Protocol Buffers library. Protocol Buffers are a way of encoding structured data in an efficient yet extensible format.",
-      "scope" : "required",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "3b4b9fcc1feaaa49edf970fd4915a0dc"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "ed1240d9231044ce6ccf1978512f6e44416bb7e7"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "1b78b4a76a71512debfdff8f8fc5aef6bfd459f65758fecf7aff245e6e6301e4"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "17596641c4a9d1089b186f46f925bf94929f8150bb6a6a9856a9c60f35f0afa28d05672e0a13f48a62164733a5b616227a15e7555530609e15157ca641dc6277"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "ca685ebd2bbeeebeb3d204081adaa69df713dea3f3bb0e68121504a70b1a8608a75ec519bd42f381e6f0d0c99870c88e"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "76b08f9dd58bd18ca01e39eb4d21ba2771ce7b2b724bcc38e53d3d02e11569b142311c208c476241e1be11c6b32b146a"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "d714e7337493707bf4ad7762cb44b1779faf8580bb3e015b6c79653f8210e388"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "f555897dc551560f2fc0d103af1e6e6eed4bcaa0e1a14cf9517d73116407b4e441397ed65101fa3d9cfc52d7a85a61429426c01f214bf3db37171eabbc0aeac3"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "id" : "BSD-3-Clause",
-            "url" : "https://opensource.org/licenses/BSD-3-Clause"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/com.google.protobuf/protobuf-java@3.21.9?type=jar",
-      "externalReferences" : [
-        {
-          "type" : "website",
-          "url" : "https://developers.google.com/protocol-buffers/protobuf-java/"
-        },
-        {
-          "type" : "distribution-intake",
-          "url" : "https://oss.sonatype.org/service/local/staging/deploy/maven2/"
-        },
-        {
-          "type" : "vcs",
-          "url" : "https://github.com/protocolbuffers/protobuf/protobuf-java"
+          "url" : "https://github.com/mariadb-corporation/mariadb-connector-j"
         }
       ]
     },
@@ -1512,81 +1451,6 @@
         {
           "type" : "vcs",
           "url" : "https://github.com/h2database/h2database"
-        }
-      ]
-    },
-    {
-      "type" : "application",
-      "bom-ref" : "pkg:maven/keep-hueggede/collector@1.0-SNAPSHOT?type=jar",
-      "group" : "keep-hueggede",
-      "name" : "collector",
-      "version" : "1.0-SNAPSHOT",
-      "purl" : "pkg:maven/keep-hueggede/collector@1.0-SNAPSHOT?type=jar"
-    },
-    {
-      "type" : "library",
-      "bom-ref" : "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
-      "group" : "com.fazecast",
-      "name" : "jSerialComm",
-      "version" : "2.9.3",
-      "description" : "A platform-independent serial communications library for Java.",
-      "scope" : "required",
-      "hashes" : [
-        {
-          "alg" : "MD5",
-          "content" : "14f18ea78103d2fc83e7b716d361d5ac"
-        },
-        {
-          "alg" : "SHA-1",
-          "content" : "e78c867b537988b6d1bb07b73f3665c9fe3a4a0b"
-        },
-        {
-          "alg" : "SHA-256",
-          "content" : "04c78a70fa3e4c7ecec8d7affef46dcc9163e24369683a2463e1d4a87bbe5e6d"
-        },
-        {
-          "alg" : "SHA-512",
-          "content" : "4acea0f4a2097398824ecbfc4299ae5a030ba7a161e890b7dae94d6bf5ef4a920608e440321d6f56ed4692ba3420b0f3645e09966138618873db5a4fe382f7f1"
-        },
-        {
-          "alg" : "SHA-384",
-          "content" : "34b8a35166c55b7a48b65bee2ec1a40593a2fa7ac4f95c86063ed62c176c92af7e8c0486594da820c7d8db050b80aab3"
-        },
-        {
-          "alg" : "SHA3-384",
-          "content" : "86fed61b60779993338decc40b3f704c8d5debd0045bf1f18b3d49fb95f2784d3afdb865c6ce696e2aef14c8d698d554"
-        },
-        {
-          "alg" : "SHA3-256",
-          "content" : "f935d2b8de572abbc77c25d8304e4ff49b50fda3dc2b453eca9a31677048b382"
-        },
-        {
-          "alg" : "SHA3-512",
-          "content" : "683a2d981e48d244c19f620064ee682798455fc8545c9439004716acfa1df788cd693c305c6cc89904d06fd7e9eae7f280c0be090be99abab7b7f6c65a8fc6e5"
-        }
-      ],
-      "licenses" : [
-        {
-          "license" : {
-            "name" : "GNU Lesser GPL, Version 3",
-            "url" : "http://www.gnu.org/licenses/lgpl.html"
-          }
-        },
-        {
-          "license" : {
-            "id" : "Apache-2.0"
-          }
-        }
-      ],
-      "purl" : "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
-      "externalReferences" : [
-        {
-          "type" : "website",
-          "url" : "http://fazecast.github.io/jSerialComm/"
-        },
-        {
-          "type" : "vcs",
-          "url" : "https://github.com/Fazecast/jSerialComm"
         }
       ]
     },
@@ -1801,6 +1665,81 @@
       ]
     },
     {
+      "type" : "application",
+      "bom-ref" : "pkg:maven/keep-hueggede/collector@1.0-SNAPSHOT?type=jar",
+      "group" : "keep-hueggede",
+      "name" : "collector",
+      "version" : "1.0-SNAPSHOT",
+      "purl" : "pkg:maven/keep-hueggede/collector@1.0-SNAPSHOT?type=jar"
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
+      "group" : "com.fazecast",
+      "name" : "jSerialComm",
+      "version" : "2.9.3",
+      "description" : "A platform-independent serial communications library for Java.",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "14f18ea78103d2fc83e7b716d361d5ac"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "e78c867b537988b6d1bb07b73f3665c9fe3a4a0b"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "04c78a70fa3e4c7ecec8d7affef46dcc9163e24369683a2463e1d4a87bbe5e6d"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "4acea0f4a2097398824ecbfc4299ae5a030ba7a161e890b7dae94d6bf5ef4a920608e440321d6f56ed4692ba3420b0f3645e09966138618873db5a4fe382f7f1"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "34b8a35166c55b7a48b65bee2ec1a40593a2fa7ac4f95c86063ed62c176c92af7e8c0486594da820c7d8db050b80aab3"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "86fed61b60779993338decc40b3f704c8d5debd0045bf1f18b3d49fb95f2784d3afdb865c6ce696e2aef14c8d698d554"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "f935d2b8de572abbc77c25d8304e4ff49b50fda3dc2b453eca9a31677048b382"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "683a2d981e48d244c19f620064ee682798455fc8545c9439004716acfa1df788cd693c305c6cc89904d06fd7e9eae7f280c0be090be99abab7b7f6c65a8fc6e5"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "name" : "GNU Lesser GPL, Version 3",
+            "url" : "http://www.gnu.org/licenses/lgpl.html"
+          }
+        },
+        {
+          "license" : {
+            "id" : "Apache-2.0"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "http://fazecast.github.io/jSerialComm/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/Fazecast/jSerialComm"
+        }
+      ]
+    },
+    {
       "type" : "library",
       "bom-ref" : "pkg:maven/com.github.mwiede/jsch@2.28.8?type=jar",
       "group" : "com.github.mwiede",
@@ -1879,6 +1818,322 @@
       "name" : "webserver",
       "version" : "1.0-SNAPSHOT",
       "purl" : "pkg:maven/keep-hueggede/webserver@1.0-SNAPSHOT?type=jar"
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/org.eclipse.angus/angus-mail@2.0.3?type=jar",
+      "publisher" : "Eclipse Foundation",
+      "group" : "org.eclipse.angus",
+      "name" : "angus-mail",
+      "version" : "2.0.3",
+      "description" : "Angus Mail Provider",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "44f609355db6385cec29ef7eab9be8ea"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "56f811522d693700013768db83b741a65da6c61c"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "6b5b6fc2ba633c53733d829c56cae51d343fb1eadee3e17b8eea01a49edc72d3"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "1575787085d363e9b5c9a763f281be6ecd192ca0e28920219b3ce7fc0fb3ab04e41d906ad5644331efd083470760a7943fedfb80d045b2ce99c9a12d5bc4feb8"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "945c3c0002394155af6fd9799877ac43d24a47e55c58104515c6624373aad6df37d63bf42641153d73493a79583bf302"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "f1c2b3f4fc7be1a36ec7e98b20b53c58904bb4988a1f5dca0a32c9a2585dbad7f5cec36bd83ac9b5dd73ea052aa7dea9"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "48f45a0dd7900a49d4da34588815499141a4dd5d3167bd58035a20ec828370a3"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "23e4865e91bc382225af633be18be78c92fd16ab4b7197a83d2dda560c8623084b0a824c9ed997dd223c2710bd705c55d4864c2aa55065092d89ecea287958eb"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "EPL-2.0"
+          }
+        },
+        {
+          "license" : {
+            "id" : "GPL-2.0-with-classpath-exception"
+          }
+        },
+        {
+          "license" : {
+            "id" : "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/org.eclipse.angus/angus-mail@2.0.3?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "http://eclipse-ee4j.github.io/angus-mail/angus-mail"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "issue-tracker",
+          "url" : "https://github.com/eclipse-ee4j/angus-mail/issues"
+        },
+        {
+          "type" : "mailing-list",
+          "url" : "https://dev.eclipse.org/mhonarc/lists/jakarta.ee-community/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/eclipse-ee4j/angus-mail/angus-mail"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3?type=jar",
+      "publisher" : "Eclipse Foundation",
+      "group" : "jakarta.activation",
+      "name" : "jakarta.activation-api",
+      "version" : "2.1.3",
+      "description" : "Jakarta Activation API 2.1 Specification",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "76e7b680375ea9f40f3ddbd702efcd25"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "fa165bd70cda600368eee31555222776a46b881f"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "01b176d718a169263e78290691fc479977186bcc6b333487325084d6586f4627"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "aaabd4d6085a07035eaaae7b5a81aef429fea76e7fe1c8d29971e6595f0adad6bcf1088cff8a1c8936d739b0e3fce4b845323032f046b7edab2eaebd0e10a2ad"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "4c4e73f59bf09342ca7691fd4855b41d3466da80618a5b7df059a2d89cf6d9779a4af751a6c4a9c48e5025c3ff75f42e"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "20be816700c87778e9453d41b6d8cb9dc992a092a308a9b7f2dfbf72e2393940a7d666c46625f130a2b57bc414df85ca"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "8a574b0a249842ea1b397d4cdef9b6d00b34ce8a849ea34184cdf45ac5aafe67"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "69cfb7dddda70ac1fca272ace0a3d5551b85dd60a6dbaf987ee777fbf573b420d13f06b8990ae70e8fe063f92b78c8a447cf9309ba516a5e993ba2d49cca8d23"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://github.com/jakartaee/jaf-api"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "issue-tracker",
+          "url" : "https://github.com/jakartaee/jaf-api/issues/"
+        },
+        {
+          "type" : "mailing-list",
+          "url" : "https://dev.eclipse.org/mhonarc/lists/jakarta.ee-community/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/jakartaee/jaf-api"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/jakarta.mail/jakarta.mail-api@2.1.3?type=jar",
+      "publisher" : "Eclipse Foundation",
+      "group" : "jakarta.mail",
+      "name" : "jakarta.mail-api",
+      "version" : "2.1.3",
+      "description" : "Jakarta Mail API 2.1 Specification API",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "288a687deb06b87602ce14cd03dddff4"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "a327aa5f514ba86e80d54584417d7376ed2bde0e"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "8051b58d75f982f9a5b963b3765426e824b2a64865ef0af17205e455b98db05c"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "841a9784cfcfa1723d1c634b094280fabe6ecfdf640513a76a6a39b1ad29d59c1207c086cd66ec8e7f161ffaacd9e1dad12828ac4c57583e9d8593f12ae6460d"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "dd18dbcf72559ea405946a6d73dc60e672b3bc222e32944b2bf51e81cd41348ad7873b5b2a9d86f0440b44bcd6e45176"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "c02d8861b3c9fee8f18bfcb41947d2a83eeaed4ea9d1bb8784525c7fedd2ccab6b704663ff5a452c78537d1b79fd960a"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "c10cb31acf35574a203d85427d81e36162edc44b9f6cd9b422c19144b8e7ae4b"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "4034e1d5280fde464902035e7491e997ffec62a327844deec6f7e64b7b2d8d1d9fe505f10691caf7223ec06e6d27ac263ae1341582a5c48adad1c7635c13f0d5"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "EPL-2.0"
+          }
+        },
+        {
+          "license" : {
+            "id" : "GPL-2.0-with-classpath-exception"
+          }
+        },
+        {
+          "license" : {
+            "id" : "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/jakarta.mail/jakarta.mail-api@2.1.3?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://projects.eclipse.org/projects/ee4j/jakarta.mail-api"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "issue-tracker",
+          "url" : "https://github.com/jakartaee/mail-api/issues"
+        },
+        {
+          "type" : "mailing-list",
+          "url" : "https://dev.eclipse.org/mhonarc/lists/jakarta.ee-community/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/jakartaee/mail-api"
+        }
+      ]
+    },
+    {
+      "type" : "library",
+      "bom-ref" : "pkg:maven/org.eclipse.angus/angus-activation@2.0.2?type=jar",
+      "publisher" : "Eclipse Foundation",
+      "group" : "org.eclipse.angus",
+      "name" : "angus-activation",
+      "version" : "2.0.2",
+      "description" : "Angus Activation Registries Implementation",
+      "scope" : "required",
+      "hashes" : [
+        {
+          "alg" : "MD5",
+          "content" : "42bba74155dc773eca277ee7a16f74be"
+        },
+        {
+          "alg" : "SHA-1",
+          "content" : "41f1e0ddd157c856926ed149ab837d110955a9fc"
+        },
+        {
+          "alg" : "SHA-256",
+          "content" : "6dd3bcffc22bce83b07376a0e2e094e4964a3195d4118fb43e380ef35436cc1e"
+        },
+        {
+          "alg" : "SHA-512",
+          "content" : "1482c759843c23e0343ca554194862d53ac18a04ab4691b3bf05145abb77283617022a895c5ba2e33f62b77c2cfb906b90d0cb690623621b11f35194b54b1180"
+        },
+        {
+          "alg" : "SHA-384",
+          "content" : "0263b0f42e56f9cbf4a2446c26a29d6397477561c2149f7b7d0e62fb28ab4315d50faf4e96aff088d3ac204b16f90892"
+        },
+        {
+          "alg" : "SHA3-384",
+          "content" : "e77e5bf8be9f98ed06a652e2317253bb29e8f79b26910075332823987b2e1bd3dfbb2d7aeb5a57a454c8632241abcc0a"
+        },
+        {
+          "alg" : "SHA3-256",
+          "content" : "41d7d300d1399e4706a0ead464e13702d85023598a0a81899e40ee8eed847826"
+        },
+        {
+          "alg" : "SHA3-512",
+          "content" : "dbdcb824069f0dcf9f9d362b8db7c2efa77f28d77e07c204a28e56b79ebfc478d9c5f9e5f01c7269d3afc0db0e6126d74237cc5a51b5e9ec6b6664580a06de8c"
+        }
+      ],
+      "licenses" : [
+        {
+          "license" : {
+            "id" : "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl" : "pkg:maven/org.eclipse.angus/angus-activation@2.0.2?type=jar",
+      "externalReferences" : [
+        {
+          "type" : "website",
+          "url" : "https://github.com/eclipse-ee4j/angus-activation/angus-activation"
+        },
+        {
+          "type" : "distribution-intake",
+          "url" : "https://jakarta.oss.sonatype.org/service/local/staging/deploy/maven2/"
+        },
+        {
+          "type" : "issue-tracker",
+          "url" : "https://github.com/eclipse-ee4j/angus-activation/issues/"
+        },
+        {
+          "type" : "mailing-list",
+          "url" : "https://dev.eclipse.org/mhonarc/lists/jakarta.ee-community/"
+        },
+        {
+          "type" : "vcs",
+          "url" : "https://github.com/eclipse-ee4j/angus-activation/angus-activation"
+        }
+      ]
     }
   ],
   "dependencies" : [
@@ -1894,7 +2149,8 @@
       "ref" : "pkg:maven/keep-hueggede/core@1.0-SNAPSHOT?type=jar",
       "dependsOn" : [
         "pkg:maven/org.hibernate.orm/hibernate-core@6.2.7.Final?type=jar",
-        "pkg:maven/com.mysql/mysql-connector-j@8.1.0?type=jar"
+        "pkg:maven/org.mariadb.jdbc/mariadb-java-client@3.5.3?type=jar",
+        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.3?type=jar"
       ]
     },
     {
@@ -1990,27 +2246,7 @@
       "dependsOn" : [ ]
     },
     {
-      "ref" : "pkg:maven/com.mysql/mysql-connector-j@8.1.0?type=jar",
-      "dependsOn" : [
-        "pkg:maven/com.google.protobuf/protobuf-java@3.21.9?type=jar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/com.google.protobuf/protobuf-java@3.21.9?type=jar",
-      "dependsOn" : [ ]
-    },
-    {
-      "ref" : "pkg:maven/keep-hueggede/collector@1.0-SNAPSHOT?type=jar",
-      "dependsOn" : [
-        "pkg:maven/keep-hueggede/core@1.0-SNAPSHOT?type=jar",
-        "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
-        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.3?type=jar",
-        "pkg:maven/com.h2database/h2@2.2.224?type=jar",
-        "pkg:maven/com.github.mwiede/jsch@2.28.8?type=jar"
-      ]
-    },
-    {
-      "ref" : "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
+      "ref" : "pkg:maven/org.mariadb.jdbc/mariadb-java-client@3.5.3?type=jar",
       "dependsOn" : [ ]
     },
     {
@@ -2029,6 +2265,20 @@
       "dependsOn" : [ ]
     },
     {
+      "ref" : "pkg:maven/keep-hueggede/collector@1.0-SNAPSHOT?type=jar",
+      "dependsOn" : [
+        "pkg:maven/keep-hueggede/core@1.0-SNAPSHOT?type=jar",
+        "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
+        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.3?type=jar",
+        "pkg:maven/com.h2database/h2@2.2.224?type=jar",
+        "pkg:maven/com.github.mwiede/jsch@2.28.8?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/com.fazecast/jSerialComm@2.9.3?type=jar",
+      "dependsOn" : [ ]
+    },
+    {
       "ref" : "pkg:maven/com.h2database/h2@2.2.224?type=jar",
       "dependsOn" : [ ]
     },
@@ -2040,7 +2290,32 @@
       "ref" : "pkg:maven/keep-hueggede/webserver@1.0-SNAPSHOT?type=jar",
       "dependsOn" : [
         "pkg:maven/keep-hueggede/core@1.0-SNAPSHOT?type=jar",
-        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.3?type=jar"
+        "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.3?type=jar",
+        "pkg:maven/org.eclipse.angus/angus-mail@2.0.3?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3?type=jar",
+      "dependsOn" : [ ]
+    },
+    {
+      "ref" : "pkg:maven/org.eclipse.angus/angus-activation@2.0.2?type=jar",
+      "dependsOn" : [
+        "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/org.eclipse.angus/angus-mail@2.0.3?type=jar",
+      "dependsOn" : [
+        "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3?type=jar",
+        "pkg:maven/jakarta.mail/jakarta.mail-api@2.1.3?type=jar",
+        "pkg:maven/org.eclipse.angus/angus-activation@2.0.2?type=jar"
+      ]
+    },
+    {
+      "ref" : "pkg:maven/jakarta.mail/jakarta.mail-api@2.1.3?type=jar",
+      "dependsOn" : [
+        "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3?type=jar"
       ]
     }
   ]
