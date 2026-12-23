@@ -56,6 +56,11 @@ Die GitHub Action (`.github/workflows/maven.yml`) baut bei jedem Push/PR auf
 Job-Zusammenfassung und stellt Test-/Abdeckungsberichte, die SBOM und beide
 Jars als Artefakte bereit.
 
+Dependabot buendelt Updates: Minor-, Patch- und Sicherheits-Updates der
+Maven-Bibliotheken fuehrt `.github/workflows/dependabot-merge.yml` nach gruenen
+Tests selbst zusammen; schlaegt etwas fehl, wird der Besitzer im PR erwaehnt.
+Major-Updates und GitHub-Actions bleiben als je ein Sammel-PR zum Pruefen offen.
+
 ### SBOM
 
 `sbom.cdx.json` ist die Software-Stueckliste (CycloneDX 1.6, JSON) aller

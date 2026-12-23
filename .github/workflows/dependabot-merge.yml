@@ -1,0 +1,48 @@
+# Merges Dependabot's minor, patch and security updates once the tests pass.
+# If the tests or the merge fail, the repository owner is mentioned on the PR.
+
+name: Dependabot merge
+
+on:
+  workflow_run:
+    workflows: [ "Java CI with Maven" ]
+    types: [ completed ]
+    branches: [ "dependabot/maven/maven-minor-patch-*", "dependabot/maven/maven-security-*" ]
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # merge
+      pull-requests: write   # comment
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+    steps:
+    - name: Merge or report
+      run: |
+        pr=$(gh pr list --head "$BRANCH" --base main --state open --json number,author,headRefOid \
+          --jq ".[] | select(.author.login == \"app/dependabot\" and .headRefOid == \"$SHA\") | .number")
+        if [ -z "$pr" ]; then
+          echo "No open Dependabot PR for $BRANCH at $SHA"
+          exit 0
+        fi
+        report() { gh pr comment "$pr" --body "@$GITHUB_REPOSITORY_OWNER $1"; }
+        case "$CONCLUSION" in
+          success)
+            if ! gh pr merge "$pr" --squash --delete-branch --match-head-commit "$SHA"; then
+              report "The tests passed, but the automatic merge failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              exit 1
+            fi ;;
+          failure|timed_out|startup_failure)
+            report "The tests failed for this update, so it was not merged: $RUN_URL" ;;
+          *)
+            echo "Nothing to do for conclusion '$CONCLUSION'" ;;
+        esac

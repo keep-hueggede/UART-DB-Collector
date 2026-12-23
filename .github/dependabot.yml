@@ -7,16 +7,26 @@ updates:
       day: "monday"
       timezone: "Europe/Berlin"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
+      # merged by dependabot-merge.yml once the tests pass; keep the names in sync
       maven-minor-patch:
         update-types: ["minor", "patch"]
+      maven-security:
+        applies-to: security-updates
+        update-types: ["minor", "patch"]
+      # merged by hand
+      maven-major:
+        update-types: ["major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
       timezone: "Europe/Berlin"
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
-      github-actions-minor-patch:
-        update-types: ["minor", "patch"]
+      github-actions:
+        patterns: ["*"]
