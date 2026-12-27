@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <header class="topbar">
@@ -28,6 +28,7 @@
         <img id="user-pic" class="user-pic hidden" alt="">
         <span id="user-name" class="user-name"></span>
       </button>
+      <button id="btn-guest-login" class="small-btn hidden" type="button">Anmelden</button>
       <button id="btn-logout" class="icon-btn hidden" aria-label="Abmelden">
         <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z" fill="currentColor"/></svg>
       </button>
@@ -176,12 +177,13 @@
         </svg>
         Mit Google anmelden
       </button>
+      <button id="btn-public" class="secondary-btn hidden" type="button">Öffentliche Geräte ansehen</button>
       <p id="login-error" class="hint hint-err hidden">Anmeldung abgebrochen oder fehlgeschlagen. Bitte erneut versuchen.</p>
       <p id="login-config-hint" class="hint hidden">
         Der Google-Login ist auf dem Server noch nicht konfiguriert.<br>
         Ein Administrator kann ihn unter „Administration → Server“ (Zahnrad) eintragen.
       </p>
-      <p class="hint">Daten sind erst sichtbar, wenn ein Administrator dir Feldgeräte zugewiesen hat.</p>
+      <p class="hint">Nicht öffentliche Geräte siehst du erst, wenn ein Administrator sie dir zugewiesen hat.</p>
       <p class="legal-links"><a href="https://me.rwx-dev.de/impressum.html">Impressum</a> · <a href="https://me.rwx-dev.de/datenschutz.html">Datenschutz</a></p>
     </div>
   </div>
@@ -232,7 +234,7 @@
 
   <dialog id="rename-dialog">
     <form method="dialog" id="rename-form">
-      <h2>Gerät benennen</h2>
+      <h2>Gerät bearbeiten</h2>
       <label for="rename-name">Name</label>
       <input id="rename-name" type="text" maxlength="40" required autocomplete="off">
       <p class="hint">Hardware-ID: <code id="rename-hwid">–</code></p>
@@ -252,6 +254,10 @@
       <input id="loc-elev" type="text" inputmode="decimal" autocomplete="off" placeholder="aus dem Geländemodell">
       <p class="hint">Koordinaten werden an Bright Sky (DWD-Daten) und Open-Meteo (Geländehöhe) gesendet.
         Leere Felder entfernen den Standort. In die Breite kann auch „52.12, 7.65“ eingefügt werden.</p>
+      <h3 class="dialog-subtitle">Sichtbarkeit</h3>
+      <label class="check-row"><input id="dev-public" type="checkbox"> Öffentlich sichtbar</label>
+      <p class="hint">Jeder kann Name, Messwerte der letzten 31 Tage und Vorhersage ohne Anmeldung sehen.
+        Genaue Koordinaten bleiben verborgen; die Vorhersage zeigt aber die Gegend (auf etwa 10 km).</p>
       <div class="dialog-actions">
         <button type="button" id="btn-delete-device" class="danger-link">Gerät löschen</button>
         <button value="cancel" class="secondary" formnovalidate>Abbrechen</button>
@@ -312,7 +318,7 @@
   </dialog>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="forecast.js?v=5"></script>
-  <script src="app.js?v=16"></script>
+  <script src="forecast.js?v=6"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

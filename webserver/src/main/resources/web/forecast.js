@@ -135,7 +135,8 @@ function fcTerrain(dev) {
 }
 
 function fcQuality(f) {
-  const names = f.stations.map(s => `${s.station.name} (${fmtValue(s.station.distance / 1000, 0)} km)`).join(", ");
+  const names = f.stations.map(s => s.station.name
+    + (s.station.distance != null ? ` (${fmtValue(s.station.distance / 1000, 0)} km)` : "")).join(", ");
   const how = f.measuredHours >= 24
     ? `korrigiert mit ${f.measuredHours} h eigener Messwerte`
     : "nur auf die Gerätehöhe umgerechnet (noch zu wenig eigene Messwerte)";
@@ -153,10 +154,10 @@ function fcStationTable(f) {
   for (const s of f.stations) {
     const st = s.station, sc = s.scores || {};
     const w = sc.TEMPERATURE ? Math.round(sc.TEMPERATURE.weight * 100) : 0;
-    html += `<tr><td>${escapeHtml(st.name)} <span class="muted">${fmtValue(st.distance / 1000, 1)} km · ${fmtValue(st.height, 0)} m</span></td>
+    html += `<tr><td>${escapeHtml(st.name)} <span class="muted">${st.distance != null ? fmtValue(st.distance / 1000, 1) + " km · " : ""}${fmtValue(st.height, 0)} m</span></td>
       <td>${fcScore(sc.TEMPERATURE, "K")}</td><td>${fcScore(sc.WIND, "m/s")}</td><td>${w} %</td></tr>`;
   }
-  return html + `</tbody></table><p class="hint">Korrektur gegenüber deinem Gerät, Fehler vorher → nachher (RMSE).</p>`;
+  return html + `</tbody></table><p class="hint">Korrektur gegenüber dem Gerät, Fehler vorher → nachher (RMSE).</p>`;
 }
 
 /* ------------------------------------------------------------ day strip */

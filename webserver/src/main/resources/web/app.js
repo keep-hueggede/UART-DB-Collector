@@ -29,6 +29,8 @@ class AuthRequired extends Error {
 }
 
 async function api(path, options = {}) {
+  // guests read the public devices only
+  if (state.guest) path = path.replace(/^\/api\//, "/api/public/");
   const headers = authHeaders();
   if (options.body) headers["Content-Type"] = "application/json";
   const res = await fetch(apiUrl(path), {
@@ -39,7 +41,7 @@ async function api(path, options = {}) {
   if (res.status === 401) {
     let configured = true;
     try { configured = (await res.json()).authConfigured !== false; } catch (_) { /* ignore */ }
-    showLogin(configured);
+    if (!options.quiet) showLogin(configured);
     throw new AuthRequired(configured);
   }
   if (!res.ok) {
@@ -333,6 +335,7 @@ const state = {
   refreshTimer: null,
   currentSensorId: null,
   loggedIn: false,
+  guest: false,
   adminOpen: false,
   me: null,
 };
@@ -364,6 +367,10 @@ function consumeAuthFragment() {
 
 function showLogin(configured) {
   state.loggedIn = false;
+  state.guest = false;
+  $("btn-guest-login").classList.add("hidden");
+  $("btn-public").classList.add("hidden");
+  hasPublicDevices().then(yes => $("btn-public").classList.toggle("hidden", !yes));
   clearInterval(state.refreshTimer);
   $("login-screen").classList.remove("hidden");
   $("login-error").classList.add("hidden");
@@ -371,6 +378,22 @@ function showLogin(configured) {
   $("user-chip").classList.add("hidden");
   $("btn-logout").classList.add("hidden");
   document.querySelector("main").classList.add("faded");
+}
+
+async function hasPublicDevices() {
+  try {
+    const res = await fetch(apiUrl("/api/public/devices"), { headers: { Accept: "application/json" } });
+    return res.ok && (await res.json()).length > 0;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Read-only view of the public devices, without login
+function showGuest() {
+  state.guest = true;
+  showApp(null);
+  $("btn-guest-login").classList.remove("hidden");
 }
 
 function showApp(me) {
@@ -397,6 +420,18 @@ function showApp(me) {
 $("btn-login").addEventListener("click", () => {
   // full-page navigation to the server so the callback lands on our origin
   location.href = apiUrl("/auth/login");
+});
+
+$("btn-guest-login").addEventListener("click", async () => {
+  let configured = true;
+  state.guest = false;
+  try { await api("/api/auth/me", { quiet: true }); } catch (err) { configured = err.configured; }
+  showLogin(configured);
+});
+
+$("btn-public").addEventListener("click", () => {
+  showGuest();
+  startViews();
 });
 
 $("btn-logout").addEventListener("click", async () => {
@@ -501,7 +536,7 @@ function renderDeviceHead(head, d, bat, count) {
   head.innerHTML = `
     <span class="device-dot ${d.online ? "on" : ""}" title="${d.online ? "online" : "offline"}"></span>
     <div class="device-info">
-      <h2>${escapeHtml(d.name || "–")}</h2>
+      <h2>${escapeHtml(d.name || "–")}${d.public ? '<span class="role-badge">ÖFFENTLICH</span>' : ""}</h2>
       <p>${escapeHtml(meta.join(" · "))}</p>
       ${batteryTag(bat)}
     </div>
@@ -962,6 +997,7 @@ function openRename(device) {
   $("loc-lat").value = device.lat ?? "";
   $("loc-lon").value = device.lon ?? "";
   $("loc-elev").value = device.elevation ?? "";
+  $("dev-public").checked = !!device.public;
   renameDlg.showModal();
   $("rename-name").select();
 }
@@ -976,7 +1012,11 @@ $("rename-form").addEventListener("submit", () => {
       return;
     }
     const d = renameDevice;
+    const isPublic = $("dev-public").checked;
     try {
+      if (isPublic !== !!d.public) {
+        await api(`/api/devices/${d.id}/public`, { method: "PUT", body: JSON.stringify({ public: isPublic }) });
+      }
       if (name !== d.name) {
         await api(`/api/devices/${d.id}`, { method: "PUT", body: JSON.stringify({ name }) });
       }
@@ -1254,6 +1294,16 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+function startViews() {
+  if (/^#(sensor|admin)/.test(location.hash)) {
+    route();
+    loadDashboard().catch(() => {});   // labels for the views, and ready behind them
+  } else {
+    refresh().catch(err => { if (!err.isAuth) toast(err.message, true); });
+  }
+  scheduleRefresh();
+}
+
 (async function boot() {
   const fragment = consumeAuthFragment();
   const setup = await fetchSetupStatus();
@@ -1263,23 +1313,22 @@ if ("serviceWorker" in navigator) {
     return;
   }
   try {
-    const me = await api("/api/auth/me");
+    const me = await api("/api/auth/me", { quiet: true });
     showApp(me);
     if (fragment === "ok") toast(isAdmin() ? "Angemeldet als Administrator" : "Angemeldet");
   } catch (err) {
     if (err.isAuth) {
-      if (fragment === "error") $("login-error").classList.remove("hidden");
-      return; // login screen is up
+      if (fragment === "error" || !(await hasPublicDevices())) {
+        showLogin(err.configured);
+        if (fragment === "error") $("login-error").classList.remove("hidden");
+        return;
+      }
+      showGuest();
+    } else {
+      // offline / server hiccup: keep the shell alive, SW serves cached data
+      showApp(null);
     }
-    // offline / server hiccup: keep the shell alive, SW serves cached data
-    showApp(null);
   }
   if (fragment === "error") toast("Google-Anmeldung fehlgeschlagen", true);
-  if (/^#(sensor|admin)/.test(location.hash)) {
-    route();
-    loadDashboard().catch(() => {});   // labels for the views, and ready behind them
-  } else {
-    refresh().catch(err => { if (!err.isAuth) toast(err.message, true); });
-  }
-  scheduleRefresh();
+  startViews();
 })();
