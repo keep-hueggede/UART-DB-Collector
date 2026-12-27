@@ -79,6 +79,10 @@ public class Device {
     @Column(name = "CollectorId")
     private Integer collectorId;
 
+    // Visible to everybody without login; nullable, so older collectors can still insert devices
+    @Column(name = "PublicVisible")
+    private Boolean publicVisible;
+
     @OneToMany(mappedBy = "device", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Sensor> sensors = new ArrayList<>();
 
@@ -118,6 +122,8 @@ public class Device {
     public void setFirmware(String firmware) { this.firmware = firmware; }
     public Integer getCollectorId() { return collectorId; }
     public void setCollectorId(Integer collectorId) { this.collectorId = collectorId; }
+    public boolean isPublicVisible() { return Boolean.TRUE.equals(publicVisible); }
+    public void setPublicVisible(boolean publicVisible) { this.publicVisible = publicVisible; }
     public Double getLocationLat() { return locationLat; }
     public Double getLocationLon() { return locationLon; }
     public void setLocation(Double lat, Double lon) { this.locationLat = lat; this.locationLon = lon; }

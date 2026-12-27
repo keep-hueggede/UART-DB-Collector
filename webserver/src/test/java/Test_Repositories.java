@@ -1,4 +1,5 @@
 import Model.Device;
+import Model.Measurement;
 import Model.Sensor;
 import Model.UserAccount;
 import ORMUtil.DatabaseSetup;
@@ -9,6 +10,7 @@ import Repository.UserRepository;
 import Repository.Viewer;
 import org.junit.jupiter.api.*;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -100,6 +102,60 @@ public class Test_Repositories {
         assertTrue(devices.unassign(user, d1));
         assertFalse(devices.unassign(user, d1));
         assertEquals(0, devices.listVisible(asUser).size());
+    }
+
+    @Test
+    public void publicDevicesAreVisibleToEverybodyWithoutPrivateDetails() {
+        Viewer asUser = new Viewer(user, false);
+        assertEquals(0, devices.listVisible(Viewer.GUEST).size());
+        assertFalse(devices.setPublic(999999, true));
+        assertTrue(devices.setPublic(d1, true));
+
+        for (Viewer v : List.of(Viewer.GUEST, asUser)) {
+            List<Map<String, Object>> list = devices.listVisible(v);
+            assertEquals(1, list.size());
+            assertEquals("dev1", list.get(0).get("name"));
+            assertEquals(1, list.get(0).get("sensorCount"));
+            for (String key : List.of("hardwareId", "firmware", "location", "lat", "lon", "elevation")) {
+                assertFalse(list.get(0).containsKey(key), key);
+            }
+            assertEquals(1, repos.sensors().listVisible(v).size());
+            assertEquals(1, repos.measurements().latest(v).size());
+        }
+        // seeing is not owning: no changes, and no approval by accident
+        assertEquals(DeviceRepository.RenameResult.NOT_FOUND, devices.rename(asUser, d1, "x"));
+        assertEquals(0, devices.countAssigned(user));
+
+        // an assigned device is listed once, with its details
+        devices.assign(user, d1);
+        assertEquals(1, devices.listVisible(asUser).size());
+        assertTrue(devices.listVisible(asUser).get(0).containsKey("hardwareId"));
+        assertEquals(true, devices.listVisible(new Viewer(admin, true)).get(0).get("public"));
+
+        assertTrue(devices.setPublic(d1, false));
+        assertEquals(0, devices.listVisible(Viewer.GUEST).size());
+        assertEquals(1, devices.listVisible(asUser).size());
+    }
+
+    @Test
+    public void publicSeriesOnlyCoversTheLastMonth() {
+        int sensor = (Integer) repos.sensors().listVisible(new Viewer(admin, true)).stream()
+                .filter(s -> s.get("deviceId").equals(d1)).findFirst().orElseThrow().get("id");
+        long now = System.currentTimeMillis();
+        Sensor s = mapper.get(Sensor.class, sensor);
+        mapper.persist(new Measurement(s, 1.0, new Date(now - 60L * 24 * 3600 * 1000)));
+        mapper.persist(new Measurement(s, 2.0, new Date(now - 3600 * 1000)));
+        mapper.clear();
+
+        assertNull(repos.measurements().series(Viewer.GUEST, sensor, null, null, 100));
+        devices.setPublic(d1, true);
+        assertEquals(1, points(repos.measurements().series(Viewer.GUEST, sensor, null, null, 100)));
+        assertEquals(1, points(repos.measurements().series(Viewer.GUEST, sensor, 0L, null, 100)));
+        assertEquals(2, points(repos.measurements().series(new Viewer(admin, true), sensor, null, null, 100)));
+    }
+
+    private static int points(Map<String, Object> series) {
+        return ((List<?>) series.get("points")).size();
     }
 
     @Test

@@ -48,20 +48,21 @@ public class DeviceRepository {
             List<Object[]> rows = viewer.admin()
                     ? session.createQuery(select + "FROM Device d " + joins + "GROUP BY d", Object[].class)
                         .getResultList()
-                    : session.createQuery(select + "FROM UserDevice ud JOIN ud.device d " + joins
-                                    + "WHERE ud.user.id = :uid GROUP BY d", Object[].class)
+                    : session.createQuery(select + "FROM Device d " + joins
+                                    + "WHERE " + Ownership.SEES_DEVICE + " GROUP BY d", Object[].class)
                         .setParameter("uid", viewer.userId()).getResultList();
             List<Map<String, Object>> list = new ArrayList<>();
             for (Object[] row : rows) {
                 Device d = (Device) row[0];
+                boolean owns = Ownership.ownsDevice(session, viewer, d.getId());
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id", d.getId());
                 m.put("name", d.getName());
-                m.put("hardwareId", d.getHardwareId());
+                if (owns) m.put("hardwareId", d.getHardwareId());
                 m.put("deviceType", d.getDeviceType() == null ? null : d.getDeviceType().name());
-                m.put("location", d.getLocation());
+                if (owns) m.put("location", d.getLocation());
                 m.put("online", d.isOnline());
-                m.put("firmware", d.getFirmware());
+                if (owns) m.put("firmware", d.getFirmware());
                 m.put("lastSeen", Ownership.toMillis(d.getLastSeen()));
                 m.put("sensorCount", ((Number) row[1]).intValue());
                 m.put("lastMeasurement", Ownership.toMillis((Date) row[2]));
@@ -71,11 +72,22 @@ public class DeviceRepository {
                     m.put("lat", d.getLocationLat());
                     m.put("lon", d.getLocationLon());
                     m.put("elevation", d.getElevation());
+                    m.put("public", d.isPublicVisible());
                 }
                 list.add(m);
             }
             list.sort(Comparator.comparing(m -> String.valueOf(m.get("name"))));
             return list;
+        });
+    }
+
+    /** Shows a device to everybody without login, or hides it again; false when unknown. */
+    public boolean setPublic(int deviceId, boolean visible) {
+        return mapper.writeInSession(session -> {
+            Device d = session.get(Device.class, deviceId);
+            if (d == null) return false;
+            d.setPublicVisible(visible);
+            return true;
         });
     }
 

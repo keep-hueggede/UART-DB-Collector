@@ -16,6 +16,8 @@ import Repository.ForecastRepository;
 import Repository.Repositories;
 import Repository.Viewer;
 import WebServer.ForecastService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
 
 import java.time.Instant;
@@ -164,5 +166,30 @@ public class Test_Forecast {
         int fetches = bs.fetches;
         svc.forecast(owner, deviceId);
         assertEquals(fetches, bs.fetches, "second call is served from the cache");
+    }
+
+    @Test
+    public void publicForecastDoesNotGiveThePositionAway() throws Exception {
+        ForecastService svc = new ForecastService(repos.forecast(), new FakeBrightSky(), new FakeTerrain());
+        svc.setLocation(deviceId, 52.0, 7.6, null);
+        repos.devices().setPublic(deviceId, true);
+
+        ObjectMapper json = new ObjectMapper();
+        for (Viewer v : List.of(Viewer.GUEST, stranger)) {
+            ForecastService.Result r = svc.forecast(v, deviceId);
+            assertEquals(ForecastService.Status.OK, r.status());
+            assertEquals(24, ((List<?>) r.body().get("hours")).size());
+            JsonNode body = json.readTree(json.writeValueAsBytes(r.body()));
+            JsonNode station = body.get("stations").get(0).get("station");
+            assertEquals("Station", station.get("name").asText());
+            assertFalse(station.has("distance"));
+            for (String key : List.of("elevation", "slope", "aspect", "tpi", "position")) {
+                assertFalse(body.get("device").has(key), key);
+            }
+        }
+        // the cached original stays complete for the owner
+        JsonNode full = json.readTree(json.writeValueAsBytes(svc.forecast(owner, deviceId).body()));
+        assertTrue(full.get("stations").get(0).get("station").has("distance"));
+        assertTrue(full.get("device").has("elevation"));
     }
 }

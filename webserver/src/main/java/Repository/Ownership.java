@@ -1,5 +1,6 @@
 package Repository;
 
+import Model.Device;
 import Model.Sensor;
 import org.hibernate.Session;
 
@@ -10,7 +11,9 @@ import java.util.Map;
 
 /**
  * Queries and mappings shared by the repositories. Admins see every device;
- * a user only sees devices an admin assigned to them (UserDevice relation).
+ * a user sees devices an admin assigned to them (UserDevice relation) and
+ * public ones. "owns" = assigned or admin: full details; "sees" also covers
+ * public devices, whose private details are left out.
  */
 final class Ownership {
 
@@ -22,6 +25,20 @@ final class Ownership {
 
     static final String OWNS_DEVICE =
             "SELECT COUNT(ud) FROM UserDevice ud WHERE ud.user.id = :uid AND ud.device.id = :did";
+
+    static final String SEES_DEVICE =
+            "(d.publicVisible = TRUE OR EXISTS (SELECT ud.id FROM UserDevice ud "
+                    + "WHERE ud.user.id = :uid AND ud.device = d))";
+
+    static boolean seesSensor(Session session, Viewer viewer, int sensorId) {
+        Sensor s = session.get(Sensor.class, sensorId);
+        return s != null && (s.getDevice().isPublicVisible() || ownsSensor(session, viewer, sensorId));
+    }
+
+    static boolean seesDevice(Session session, Viewer viewer, int deviceId) {
+        Device d = session.get(Device.class, deviceId);
+        return d != null && (d.isPublicVisible() || ownsDevice(session, viewer, deviceId));
+    }
 
     static boolean ownsSensor(Session session, Viewer viewer, int sensorId) {
         if (viewer.admin()) return true;
@@ -43,16 +60,14 @@ final class Ownership {
                 .getSingleResult() > 0L;
     }
 
-    static List<Sensor> ownedSensors(Session session, Viewer viewer) {
+    static List<Sensor> visibleSensors(Session session, Viewer viewer) {
         if (viewer.admin()) {
             return session.createQuery("SELECT s FROM Sensor s JOIN FETCH s.device d ORDER BY d.name, s.sensorType",
                     Sensor.class).getResultList();
         }
         return session.createQuery(
-                        "SELECT s FROM Sensor s JOIN FETCH s.device d WHERE EXISTS ("
-                                + "SELECT ud.id FROM UserDevice ud "
-                                + "WHERE ud.user.id = :uid AND ud.device = d) "
-                                + "ORDER BY d.name, s.sensorType",
+                        "SELECT s FROM Sensor s JOIN FETCH s.device d WHERE " + SEES_DEVICE
+                                + " ORDER BY d.name, s.sensorType",
                         Sensor.class)
                 .setParameter("uid", viewer.userId())
                 .getResultList();

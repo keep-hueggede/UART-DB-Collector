@@ -21,7 +21,7 @@ public class SensorRepository {
     public List<Map<String, Object>> listVisible(Viewer viewer) {
         return mapper.readInSession(session -> {
             List<Map<String, Object>> out = new ArrayList<>();
-            for (Sensor s : Ownership.ownedSensors(session, viewer)) {
+            for (Sensor s : Ownership.visibleSensors(session, viewer)) {
                 out.add(Ownership.sensorMap(s));
             }
             return out;
@@ -76,7 +76,7 @@ public class SensorRepository {
     /** One sensor, or null when it does not exist / the viewer may not see it. */
     public Map<String, Object> findVisible(Viewer viewer, int sensorId) {
         return mapper.readInSession(session -> {
-            if (!Ownership.ownsSensor(session, viewer, sensorId)) return null;
+            if (!Ownership.seesSensor(session, viewer, sensorId)) return null;
             Sensor s = session.get(Sensor.class, sensorId);
             return s == null ? null : Ownership.sensorMap(s);
         });

@@ -33,13 +33,18 @@ public class ForecastRepository {
     /** The device's site, or null if the viewer may not see the device. */
     public Site site(Viewer viewer, int deviceId) {
         return mapper.readInSession(session -> {
-            if (!Ownership.ownsDevice(session, viewer, deviceId)) return null;
+            if (!Ownership.seesDevice(session, viewer, deviceId)) return null;
             Device d = session.get(Device.class, deviceId);
             if (d == null) return null;
             return new Site(d.getId(), d.getName(), d.getLocationLat(), d.getLocationLon(), d.getElevation(),
                     d.getTerrainSlope(), d.getTerrainAspect(), d.getTerrainTpi(), d.getTerrainPosition(),
                     d.getDwdStationIds());
         });
+    }
+
+    /** True if the viewer may see everything about the device, not just its public part. */
+    public boolean owns(Viewer viewer, int deviceId) {
+        return mapper.readInSession(session -> Ownership.ownsDevice(session, viewer, deviceId));
     }
 
     /** Stores position, terrain and stations (all null/empty clears them); false if the device is unknown. */

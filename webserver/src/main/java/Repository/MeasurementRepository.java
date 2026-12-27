@@ -13,6 +13,9 @@ import java.util.Map;
 /** Measurement values of the sensors a user has linked. */
 public class MeasurementRepository {
 
+    /** How far back public devices can be read by people they are not assigned to. */
+    static final long PUBLIC_HISTORY_MS = 31L * 24 * 60 * 60 * 1000;
+
     private final ORMapper mapper;
 
     public MeasurementRepository(ORMapper mapper) {
@@ -83,11 +86,11 @@ public class MeasurementRepository {
         });
     }
 
-    /** Latest measurement per owned sensor, including sensor + device metadata. */
+    /** Latest measurement per visible sensor, including sensor + device metadata. */
     public List<Map<String, Object>> latest(Viewer viewer) {
         return mapper.readInSession(session -> {
             List<Map<String, Object>> out = new ArrayList<>();
-            for (Sensor s : Ownership.ownedSensors(session, viewer)) {
+            for (Sensor s : Ownership.visibleSensors(session, viewer)) {
                 Measurement latest = session.createQuery(
                                 "FROM Measurement m WHERE m.sensor.id = :sid "
                                         + "ORDER BY m.timestamp DESC, m.id DESC",
@@ -112,14 +115,18 @@ public class MeasurementRepository {
 
     /**
      * Time series + aggregate stats for one sensor of the user's device.
-     * Returns null when the sensor is not linked to the user (caller maps
-     * that to 404 so unowned ids cannot be enumerated).
+     * Returns null when the viewer may not see the sensor (caller maps
+     * that to 404 so unowned ids cannot be enumerated). Public sensors that are
+     * not assigned to the viewer only answer with the last 31 days.
      * from/to are epoch millis (nullable), limit caps the returned points
      * (longer ranges are averaged down, see {@link #downsample}).
      */
-    public Map<String, Object> series(Viewer viewer, int sensorId, Long from, Long to, int limit) {
+    public Map<String, Object> series(Viewer viewer, int sensorId, Long fromMs, Long to, int limit) {
         return mapper.readInSession(session -> {
-            if (!Ownership.ownsSensor(session, viewer, sensorId)) return null;
+            if (!Ownership.seesSensor(session, viewer, sensorId)) return null;
+            long oldest = System.currentTimeMillis() - PUBLIC_HISTORY_MS;
+            Long from = Ownership.ownsSensor(session, viewer, sensorId) ? fromMs
+                    : Long.valueOf(fromMs == null ? oldest : Math.max(fromMs, oldest));
             Sensor sensor = session.get(Sensor.class, sensorId);
             if (sensor == null) return null;
 

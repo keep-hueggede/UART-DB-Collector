@@ -108,7 +108,39 @@ public class ForecastService {
         return out;
     }
 
-    public synchronized Result forecast(Viewer viewer, int deviceId) {
+    /** The forecast; people the device is not assigned to get it without position hints. */
+    public Result forecast(Viewer viewer, int deviceId) {
+        Result r = load(viewer, deviceId);
+        return r.status() != Status.OK || repo.owns(viewer, deviceId) ? r : new Result(Status.OK, publicBody(r.body()));
+    }
+
+    /**
+     * Distances to three stations would give the exact position away, and height
+     * and terrain narrow it down; only the rough position (about 10 km) stays.
+     */
+    private static Map<String, Object> publicBody(Map<String, Object> body) {
+        Map<String, Object> out = new LinkedHashMap<>(body);
+        Map<?, ?> full = (Map<?, ?>) body.get("device");
+        Map<String, Object> dev = new LinkedHashMap<>();
+        for (String key : List.of("id", "name", "latApprox", "lonApprox")) dev.put(key, full.get(key));
+        out.put("device", dev);
+        List<Map<String, Object>> stations = new ArrayList<>();
+        for (Object o : (List<?>) body.get("stations")) {
+            LocalForecast.StationScore s = (LocalForecast.StationScore) o;
+            Map<String, Object> station = new LinkedHashMap<>();
+            station.put("id", s.station().id());
+            station.put("name", s.station().name());
+            station.put("height", s.station().height());
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("station", station);
+            entry.put("scores", s.scores());
+            stations.add(entry);
+        }
+        out.put("stations", stations);
+        return out;
+    }
+
+    private synchronized Result load(Viewer viewer, int deviceId) {
         Site site = repo.site(viewer, deviceId);
         if (site == null) return new Result(Status.NOT_FOUND, null);
         if (site.lat() == null || site.lon() == null) return new Result(Status.NO_LOCATION, null);
