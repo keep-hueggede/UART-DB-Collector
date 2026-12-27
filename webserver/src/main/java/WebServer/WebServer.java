@@ -22,8 +22,10 @@ import java.util.concurrent.Executors;
  * class only wires the routes and applies the cross-cutting rules below.
  *
  * Security design:
- * - all /api endpoints except /api/health require a session (401 otherwise,
+ * - all /api endpoints except /api/health, /api/setup and /api/public/* require a session (401 otherwise,
  *   checked before 404/405 so endpoints cannot be probed anonymously)
+ * - /api/public/* is read-only and always answers as a guest, i.e. only with
+ *   devices an admin made public and without their private details
  * - every data query is scoped to the authenticated user (404 for unowned
  *   resources so ids cannot be enumerated)
  * - OAuth state parameter (CSRF) is random, one-time and bound to a cookie
@@ -59,7 +61,13 @@ public class WebServer {
                 .publicGet("/api/health", new HealthHandler(repos))
                 .publicGet("/api/setup", new SetupStatusHandler(setup, settings, google))
                 .publicRoute("POST", "/api/setup", new SetupHandler(setup, settings, google, secureCookie))
-                // users: read only, scoped to the devices an admin assigned to them
+                // everybody: read only, scoped to public devices
+                .publicGet("/api/public/devices", new ListDevicesHandler(repos))
+                .publicGet("/api/public/sensors", new ListSensorsHandler(repos))
+                .publicGet("/api/public/measurements/latest", new LatestMeasurementsHandler(repos))
+                .publicGet("/api/public/measurements", new MeasurementSeriesHandler(repos))
+                .publicGet("/api/public/devices/{id}/forecast", new ForecastHandler(forecasts))
+                // users: read only, scoped to public devices and those an admin assigned to them
                 .get("/api/auth/me", new MeHandler(repos))
                 .get("/api/devices", new ListDevicesHandler(repos))
                 .get("/api/sensors", new ListSensorsHandler(repos))
@@ -70,6 +78,7 @@ public class WebServer {
                 // admins: everything that changes data or affects other users
                 .admin("PUT", "/api/devices/{id}", new RenameDeviceHandler(repos))
                 .admin("PUT", "/api/devices/{id}/location", new DeviceLocationHandler(forecasts))
+                .admin("PUT", "/api/devices/{id}/public", new PublicDeviceHandler(repos))
                 .admin("PUT", "/api/sensors/{id}/calibration", new SetCalibrationHandler(repos))
                 .admin("GET", "/api/admin/sensors/{id}", new DeleteSensorHandler(repos))
                 .admin("DELETE", "/api/admin/sensors/{id}", new DeleteSensorHandler(repos))

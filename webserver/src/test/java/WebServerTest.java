@@ -398,6 +398,42 @@ public class WebServerTest {
         assertEquals(404, get("/api/sensors/abc", aliceToken).statusCode());
     }
 
+    // -------------------------------------------------------------- public
+
+    @Test
+    public void guestsOnlySeePublicDevices() throws Exception {
+        int id = deviceId("wetter1", adminToken);
+        int temp = sensorIdByType("wetter1", "TEMPERATURE");
+        assertEquals("[]", get("/api/public/devices", null).body());
+        assertEquals(404, get("/api/public/measurements?sensorId=" + temp, null).statusCode());
+        assertEquals(404, get("/api/public/devices/" + id + "/forecast", null).statusCode());
+
+        String path = "/api/devices/" + id + "/public", ct = "application/json", on = "{\"public\":true}";
+        assertEquals(401, put(path, null, ct, on).statusCode());
+        assertEquals(403, put(path, aliceToken, ct, on).statusCode());
+        assertEquals(415, put(path, adminToken, "text/plain", on).statusCode());
+        assertEquals(400, put(path, adminToken, ct, "{\"public\":\"yes\"}").statusCode());
+        assertEquals(404, put("/api/devices/999999/public", adminToken, ct, on).statusCode());
+        assertEquals(200, put(path, adminToken, ct, on).statusCode());
+
+        JsonNode devices = json.readTree(get("/api/public/devices", null).body());
+        assertEquals(1, devices.size());
+        assertEquals("wetter1", devices.get(0).get("name").asText());
+        assertFalse(devices.get(0).has("hardwareId"));
+        assertEquals(2, json.readTree(get("/api/public/sensors", null).body()).size());
+        assertEquals(2, json.readTree(get("/api/public/measurements/latest", null).body()).size());
+        assertEquals(200, get("/api/public/measurements?sensorId=" + temp, null).statusCode());
+        assertEquals(409, get("/api/public/devices/" + id + "/forecast", null).statusCode());
+        // even an admin's token only gets the public part there
+        assertEquals(1, json.readTree(get("/api/public/devices", adminToken).body()).size());
+        // everything else stays closed
+        assertEquals(401, get("/api/devices", null).statusCode());
+        assertEquals(1, json.readTree(get("/api/devices", daveToken).body()).size());
+
+        assertEquals(200, put(path, adminToken, ct, "{\"public\":false}").statusCode());
+        assertEquals("[]", get("/api/public/devices", null).body());
+    }
+
     // --------------------------------------------------------------- roles
 
     @Test

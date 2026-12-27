@@ -99,9 +99,9 @@ public final class HttpCall {
         return admin;
     }
 
-    /** The authenticated user with role, for data scoping in the repositories. */
+    /** The authenticated user with role (guest on public routes), for data scoping in the repositories. */
     public Viewer viewer() {
-        return new Viewer(user.userId, admin);
+        return user == null ? Viewer.GUEST : new Viewer(user.userId, admin);
     }
 
     /** Scheme as seen by the client (reverse proxy sets X-Forwarded-Proto). */
