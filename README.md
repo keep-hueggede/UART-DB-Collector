@@ -306,6 +306,17 @@ derselbe. Mit *Testmail an mich* laesst sich die Einstellung pruefen. Das
 Passwort liegt wie der Google-Clientschluessel in der Datenbank und wird nie
 ausgeliefert.
 
+### Oeffentliche Geraete
+
+Ein Admin kann ein Geraet im Bearbeiten-Dialog (Stift auf der Geraetekarte)
+*Oeffentlich sichtbar* schalten. Dann sieht es jeder ohne Anmeldung, und jeder
+angemeldete Benutzer auch ohne Zuweisung: Name, Sensoren, Messwerte der letzten
+31 Tage und die Vorhersage. Verborgen bleiben Hardware-ID, Firmware,
+Koordinaten, Hoehe und Gelaende sowie die Abstaende zu den DWD-Stationen (aus
+dreien liesse sich der genaue Standort berechnen). Die Stationsnamen und die auf
+0,1 Grad gerundete Position verraten nur die Gegend. Neue Geraete sind nicht
+oeffentlich.
+
 ### Google-Login
 
 Der Web-Zugang ist ausschliesslich ueber Google-Konten moeglich - es gibt keine
@@ -316,10 +327,12 @@ einem Reverse-Proxy mit `X-Forwarded-Proto`). Die PWA merkt sich die Sitzung
 
 ### Sicherheit
 
-* Alle `/api/*` Endpunkte ausser `/api/health` und `/api/setup` verlangen einen
+* Alle `/api/*` Endpunkte ausser `/api/health`, `/api/setup` und `/api/public/*` verlangen einen
   Session-Token (401 sonst); Admin-Endpunkte antworten Benutzern mit 403.
   Unbekannte bzw. nicht zugewiesene IDs antworten mit 404, damit sich Geraete
   nicht enumerieren lassen.
+* `/api/public/*` ist nur lesend und antwortet immer wie einem Gast, auch mit
+  Admin-Token: nur oeffentliche Geraete, ohne private Angaben.
 * Ersteinrichtung: Code nur in einer Datei auf dem Server, nie per HTTP;
   Vergleich in konstanter Zeit, nach 10 Fehlversuchen neuer Code. Der
   Nachweis wird per kurzlebigem `HttpOnly`-Cookie an den Google-Login gebunden.
@@ -338,9 +351,9 @@ einem Reverse-Proxy mit `X-Forwarded-Proto`). Die PWA merkt sich die Sitzung
 
 ### REST-API
 
-Alle `/api/*` Endpunkte ausser `/api/health` und `/api/setup` erfordern
-Authorization (Cookie oder Bearer). Lesende Endpunkte zeigen Benutzern nur die
-zugewiesenen Geraete, Administratoren alles. Schreibende Endpunkte verlangen
+Alle `/api/*` Endpunkte ausser `/api/health`, `/api/setup` und `/api/public/*`
+erfordern Authorization (Cookie oder Bearer). Lesende Endpunkte zeigen Benutzern
+nur die zugewiesenen und die oeffentlichen Geraete, Administratoren alles. Schreibende Endpunkte verlangen
 `Content-Type: application/json` (sonst 415). Die `/auth/*` Endpunkte sind der
 Login-Flow selbst.
 
@@ -349,6 +362,7 @@ Login-Flow selbst.
 | `GET /api/health` | oeffentlich | Status + Device-Anzahl (keine Daten) |
 | `GET /api/setup` | oeffentlich | `setupRequired`; waehrend der Einrichtung auch Pfad der Code-Datei und Weiterleitungs-URI |
 | `POST /api/setup` | oeffentlich | `{"code","googleClientId","googleClientSecret"}`; 403 falscher Code, 409 schon eingerichtet |
+| `GET /api/public/devices`, `/sensors`, `/measurements/latest`, `/measurements?…`, `/devices/{id}/forecast` | oeffentlich | Wie die gleichnamigen Benutzer-Endpunkte, nur fuer oeffentliche Geraete und ohne private Angaben; Zeitreihen hoechstens 31 Tage zurueck |
 | `GET /auth/login` | oeffentlich | Startet den Google-Login (302) |
 | `GET /auth/callback` | oeffentlich | OAuth-Rueckkehr; setzt Session, leitet auf `/#token=…` um |
 | `POST /auth/logout` | Benutzer | Beendet die Session |
@@ -362,6 +376,7 @@ Login-Flow selbst.
 | `PUT /api/devices/{id}` | Admin | Umbenennen: `{"name":"…"}` (1-40 Zeichen; 409 bei belegtem Namen) |
 | `GET /api/devices/{id}/forecast` | Benutzer | Lokale Vorhersage: DWD-Vorhersage der drei nächsten Stationen, korrigiert auf das Gerät (409 ohne Standort, 502 wenn Bright Sky nicht erreichbar) |
 | `PUT /api/devices/{id}/location` | Admin | Standort: `{"lat":…,"lon":…,"elevation":…}` (Höhe optional); sucht Gelände und DWD-Stationen. `{"lat":null,"lon":null}` entfernt ihn |
+| `PUT /api/devices/{id}/public` | Admin | `{"public":true\|false}`: Gerät für alle ohne Anmeldung sichtbar machen oder wieder verbergen |
 | `GET /api/admin/devices/{id}` | Admin | Device mit Anzahl Sensoren und Messwerte (`sensorCount`, `measurementCount`) |
 | `DELETE /api/admin/devices/{id}` | Admin | Device mit allen Sensoren, Messwerten und Zuweisungen endgültig löschen (Button „Gerät löschen“ im Geräte-Dialog); sendet es weiter, legt der Collector es neu an |
 | `PUT /api/sensors/{id}/calibration` | Admin | Korrekturwerte `{"factor","offset"}` |

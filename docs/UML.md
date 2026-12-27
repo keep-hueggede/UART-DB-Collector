@@ -221,6 +221,7 @@ classDiagram
         -Date lastSeen
         -String firmware
         -Integer collectorId
+        -Boolean publicVisible
         -Date createdAt
         +addSensor(Sensor)
         +addActuator(Actuator)
@@ -715,6 +716,7 @@ classDiagram
         <<record>>
         int userId
         boolean admin
+        GUEST$ Viewer
     }
 
     WebMain --> WebServer : creates
@@ -853,6 +855,7 @@ classDiagram
         <<record>>
         int userId
         boolean admin
+        GUEST$ Viewer
     }
     class UserRepository {
         +loginOrCreate(sub, email, name, picture) UserAccount
@@ -871,6 +874,7 @@ classDiagram
         +assign(int userId, int deviceId) AssignResult
         +unassign(int userId, int deviceId) boolean
         +rename(Viewer, int deviceId, String name) RenameResult
+        +setPublic(int deviceId, boolean visible) boolean
     }
     class SensorRepository {
         +listVisible(Viewer) List~Map~
@@ -899,10 +903,12 @@ classDiagram
     }
     class Ownership {
         <<package-private>>
+        seesSensor(Session, Viewer, int sensorId)$ boolean
+        seesDevice(Session, Viewer, int deviceId)$ boolean
         ownsSensor(Session, Viewer, int sensorId)$ boolean
         ownsDevice(Session, Viewer, int deviceId)$ boolean
         isAssigned(Session, int userId, int deviceId)$ boolean
-        ownedSensors(Session, Viewer)$ List~Sensor~
+        visibleSensors(Session, Viewer)$ List~Sensor~
         sensorMap(Sensor)$ Map
         corrected(Sensor, Double raw)$ Double
     }
@@ -932,7 +938,8 @@ classDiagram
 ```
 
 `Viewer` traegt Benutzer-ID und Admin-Flag: Admins sehen alle Geraete, normale
-Benutzer nur die ihnen zugewiesenen (`UserDevice`). `NetworkRepository` liefert
+Benutzer die ihnen zugewiesenen (`UserDevice`) und oeffentliche, Gaeste
+(`Viewer.GUEST`) nur oeffentliche. `NetworkRepository` liefert
 Collector, Empfaenger und Sensorknoten fuer die Netzwerkkarte.
 
 ### 5.4 Handler (Command-Pattern)
@@ -962,6 +969,7 @@ classDiagram
     Handler <|.. LatestMeasurementsHandler : GET /api/measurements/latest
     Handler <|.. MeasurementSeriesHandler : GET /api/measurements
     Handler <|.. RenameDeviceHandler : PUT /api/devices/ID (admin)
+    Handler <|.. PublicDeviceHandler : PUT /api/devices/ID/public (admin)
     Handler <|.. SetCalibrationHandler : PUT /api/sensors/ID/calibration (admin)
     Handler <|.. AdminUsersHandler : GET /api/admin/users (admin)
     Handler <|.. SetRoleHandler : PUT /api/admin/users/ID/role (admin)
